@@ -2398,14 +2398,27 @@ input.invalid {
     max-height: 360px;
 }
 
+#historyModal .modal-content {
+    height: min(720px, 86vh);
+    overflow: hidden;
+}
+
+#historyModal .modal-header {
+    flex-shrink: 0;
+}
+
 .history-modal-body {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 14px;
+    overflow: hidden;
 }
 
 /* Redesigned History Detail modal summary strip (no cramped 2x3 grid boxes) */
 .hd-summary {
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -2436,9 +2449,32 @@ input.invalid {
     gap: 6px;
 }
 
+.history-modal-body .resp-tabs {
+    flex: 1;
+    min-height: 0;
+}
+
+.history-modal-body .resp-tabbar {
+    flex-shrink: 0;
+}
+
+.history-modal-body .resp-pane.active {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.history-modal-body .resp-pane-head {
+    flex-shrink: 0;
+}
+
 .history-modal-body .resp-pane pre,
 .history-modal-body .resp-pane-body {
-    max-height: 460px;
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
 }
 
 .history-detail-grid {
