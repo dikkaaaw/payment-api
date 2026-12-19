@@ -1032,6 +1032,11 @@ textarea {
     flex-direction: column;
 }
 
+.left-panel > .section,
+.right-panel > .section {
+    flex-shrink: 0;
+}
+
 /* ------------------------------ Section Blocks ----------------------------- */
 .section {
     padding: 18px 20px;
@@ -1666,13 +1671,18 @@ input.invalid {
 }
 
 .err-assist {
-    margin-top: 10px;
+    margin: 0 0 10px;
     padding: 12px 14px;
     border-radius: var(--radius);
     background: var(--amber-soft);
     color: var(--amber);
     font-size: 0.8rem;
     line-height: 1.55;
+}
+
+.err-assist ul {
+    padding-left: 18px;
+    margin-top: 4px;
 }
 
 .err-assist-title {
@@ -1740,6 +1750,11 @@ input.invalid {
     border-bottom: 1px solid var(--hairline);
 }
 
+.resp-pane-head:empty,
+.resp-pane-head:not(:has(*)) {
+    display: none;
+}
+
 .resp-pane-meta {
     font-family: var(--mono);
     font-size: 0.74rem;
@@ -1760,12 +1775,14 @@ input.invalid {
 }
 
 .resp-pane-body {
+    display: block;
     padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
     max-height: 380px;
     overflow-y: auto;
+    font-size: 0.78rem;
+    line-height: 1.65;
+    color: var(--text-main);
+    word-break: break-word;
 }
 
 /* Request inspection sub-blocks */
@@ -1774,6 +1791,11 @@ input.invalid {
     border-radius: var(--radius);
     background: var(--bg-surface);
     overflow: hidden;
+    margin-bottom: 10px;
+}
+
+.req-block:last-child {
+    margin-bottom: 0;
 }
 
 .req-block-head {
@@ -1835,7 +1857,7 @@ input.invalid {
 
 /* ---------------------- Activity Workbench (Bottom Right) ------------------ */
 .workbench-section {
-    flex: 1;
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     min-height: 260px;
