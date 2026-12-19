@@ -24,16 +24,17 @@
 
         <header class="app-header">
             <div class="app-header-inner">
-                <a href="/" class="brand">
-                    <span class="brand-rule" aria-hidden="true"></span>
-                    <span class="brand-title">Payment API Client</span>
-                    <span class="version">v1.0</span>
-                </a>
+                <div class="header-left">
+                    <a href="/" class="brand">
+                        <span class="brand-title">Payment API Client</span>
+                        <span class="version">v1.0</span>
+                    </a>
 
-                <nav class="app-nav" aria-label="Navigasi workspace">
-                    <a href="/" class="app-nav-link">API Client</a>
-                    <a href="/integrasi" class="app-nav-link active" aria-current="page">Integrasi PRD</a>
-                </nav>
+                    <nav class="app-nav" aria-label="Navigasi workspace">
+                        <a href="/" class="app-nav-link">API Client</a>
+                        <a href="/integrasi" class="app-nav-link active" aria-current="page">Integrasi PRD</a>
+                    </nav>
+                </div>
 
                 <div class="nav-actions">
                     <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Ganti tema warna">
@@ -43,11 +44,11 @@
             </div>
         </header>
 
-        <main id="mainContent" class="container">
+        <main id="mainContent" class="container workbench-shell">
             <div class="page-intro">
                 <div>
-                    <h1>Integrasi: PRD Generator</h1>
-                    <p class="sub">Gabungkan docs provider dan docs internal menjadi PRD terstruktur, lalu uji di Playground.</p>
+                    <h1>Integrasi PRD</h1>
+                    <p class="sub">Gabungkan docs provider dan docs internal menjadi PRD terstruktur, lalu uji langsung di Playground.</p>
                 </div>
                 <button id="newPrdBtn" class="btn btn-secondary btn-sm" type="button">+ PRD Baru</button>
             </div>
@@ -56,7 +57,7 @@
                 <div class="left-panel" id="leftPanel">
                     <section class="section" aria-labelledby="stepMetaHeading">
                         <div class="section-header">
-                            <h2 id="stepMetaHeading"><span class="ledger-index">01</span> Metadata Integrasi</h2>
+                            <h2 id="stepMetaHeading">Metadata Integrasi</h2>
                         </div>
                         <div class="form-grid">
                             <div class="form-row">
@@ -99,7 +100,9 @@
                     </section>
 
                     <section class="section" aria-labelledby="stepDocsHeading">
-                        <h2 id="stepDocsHeading"><span class="ledger-index">02</span> Docs Provider</h2>
+                        <div class="section-header">
+                            <h2 id="stepDocsHeading">Docs Provider</h2>
+                        </div>
                         <div class="doc-tabs" role="tablist" aria-label="Sumber dokumentasi provider">
                             <button class="doc-tab active" type="button" role="tab" aria-selected="true" data-pane="panePdf">Upload PDF</button>
                             <button class="doc-tab" type="button" role="tab" aria-selected="false" data-pane="paneUrl">Link (multi)</button>
@@ -127,7 +130,7 @@
                         </div>
 
                         <div class="btn-row">
-                            <button id="readDocsBtn" class="btn btn-secondary" type="button">Baca Docs</button>
+                            <button id="readDocsBtn" class="btn btn-secondary btn-sm" type="button">Baca Docs</button>
                         </div>
                         <div class="preview-box" id="docsPreview" style="display: none"></div>
                         <div class="preview-meta" id="docsPreviewMeta" style="display: none"></div>
@@ -150,16 +153,18 @@
                     </section>
 
                     <section class="section" aria-labelledby="savedPrdHeading">
-                        <h2 id="savedPrdHeading"><span class="ledger-index">03</span> PRD Tersimpan</h2>
+                        <div class="section-header">
+                            <h2 id="savedPrdHeading">PRD Tersimpan</h2>
+                        </div>
                         <div id="savedList"><div class="hint">Memuat daftar PRD...</div></div>
                     </section>
                 </div>
 
                 <div class="right-panel">
-                    <section class="section" id="prdSection" aria-label="Hasil PRD">
+                    <section class="section prd-output-section" id="prdSection" aria-label="Hasil PRD">
                         <div class="empty-state" id="prdEmpty">
-                            <b>Belum ada PRD terbuka.</b>
-                            Isi metadata dan baca docs provider di kolom kiri, lalu klik <b>Generate PRD</b>. Hasilnya mencakup mapping field, formula signature, daftar endpoint, dan tombol uji langsung di Playground.
+                            <b>Belum ada PRD terbuka</b>
+                            <p>Isi metadata dan baca docs provider di panel kiri, lalu klik <b>Generate PRD</b>. Hasilnya mencakup mapping field, formula signature, daftar endpoint, dan tombol uji langsung di Playground.</p>
                         </div>
                         <div id="prdView" style="display: none"></div>
                     </section>

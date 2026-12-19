@@ -2,65 +2,66 @@
 
 ## Design Read
 
-Reading this as: local payment gateway testing workbench and PRD integration console for backend engineers, in a Swiss Financial Ledger style, dial `ENERGY 1 / RHYTHM 2 / MOTION 1`.
+Reading this as: a real payment-gateway API testing workbench and integration PRD console for backend engineers, in a **Carbon Studio Workbench** style, dial `ENERGY 1 / RHYTHM 2 / MOTION 1`.
 
 ## Identity & Character
 
-- **Visual personality:** Swiss Financial Ledger. Calm, exact, ink-and-paper discipline translated into warm charcoal (dark) and warm paper-stone (light). Designed around the primary task of inspecting payment payloads, credentials, and responses with zero visual noise.
-- **Identity motif:** Crisp `1px` architectural hairline rules dividing flat structural panes, paired with tabular monospace ledger indices (`01`, `02`, `03`) and sharp `4px` technical radii. No floating SaaS cards, no gradients, no glow, no decorative icons.
-- **Wordmark (R-23):** Typographic wordmark `Payment API Client` with a clean monospace release marker `v1.0`, no assumed icon logo.
+- **Visual personality:** Carbon Studio Workbench. Built like an everyday native API client rather than a marketing SaaS dashboard. Surfaces separate through subtle tonal layering and restrained hairlines instead of heavy wireframe boxes around every control.
+- **Identity motif:** A unified full-width **Request Command Bar** (HTTP method, endpoint selector, path preview, currency, and the single Cobalt `Send Request` trigger) anchoring a balanced **50 / 50 full-viewport split** between the Request Composer and the Response / Activity Workbench.
+- **Wordmark (R-23):** Plain typographic wordmark `Payment API Client` with a quiet monospace version tag (`v1.0`). No assumed icon logo, no decorative colored square, no numbered `01 / 02 / 03` AI section prefixes.
 
 ## Liveliness Dials
 
-- **ENERGY 1 (Calm):** Payment engineers inspect encrypted keys, transaction codes, and JSON payloads for hours; visual restraint keeps errors and status codes immediately legible.
-- **RHYTHM 2 (Consistent with purposeful breaks):** The left request rail stacks compact ledger sections separated by horizontal hairlines, while the right pane opens into a spacious primary Response sheet above a hairline-tabbed workbench (`History`, `Callback Inbox`, `Project Info`).
-- **MOTION 1 (Hover and focus states only):** Direct transitions (`120ms`) on hover, focus, and tab switching. Zero endless pulses, zero entrance bounce/float loops. Non-essential transitions disable cleanly under `prefers-reduced-motion: reduce`.
+- **ENERGY 1 (Calm):** Dense payment payloads, credentials, and JSON logs stay effortless to scan for hours without neon glow or competing borders.
+- **RHYTHM 2 (Consistent with purposeful breaks):** Slim navigation header (`48px`), compact environment strip, unified Request Command Bar, then a balanced 50/50 full-height split where the left pane pairs a compact collapsible Merchant bar with a 2-column Parameter grid, and the right pane stacks a spacious Response inspector over a full-height tabbed History / Callback / Project Info workbench.
+- **MOTION 1 (Hover and focus states only):** Direct `120ms` transitions on hover, focus, and tab switches. Zero endless pulses, zero floating/bounce animations, full `prefers-reduced-motion` compliance.
 
 ## Color Palette (R-25, R-29, R-34)
 
-Disciplined neutral base + **1 deliberate accent** (Financial Emerald-Teal) + **2 semantic utility tones** (Crimson for destructive/error/required, Ochre Amber for remote/production caution). Every text pairing verified at >= 4.5:1 (WCAG AA) and interactive borders verified at >= 3.0:1 (WCAG 1.4.11) via `contrast-check.py`.
+Cool neutral carbon/paper surfaces + **1 deliberate accent** (Cobalt Blue) reserved strictly for the ONE primary action per screen (`Send Request` / `Send` / `Generate PRD`), active nav/tab indicator, and keyboard focus ring. Semantic status tones (Sage Green, Warm Amber, Muted Crimson) appear **only** on real HTTP methods, response statuses, validation errors, and server state — never on chrome or decorative badges.
 
-### Dark Mode (Warm Charcoal, default for developer console)
-- Canvas: `#121210`
-- Surface: `#191916`
-- Elevated: `#21211d`
-- Inset (code/inputs): `#10100e`
-- Text primary / secondary / muted: `#f2f1ec` (15.58:1) / `#c4c2b8` (9.86:1) / `#9b998f` (5.65-6.66:1)
-- Structural hairline: `#2c2c27` | Control border: `#6b6961` (3.20-3.46:1)
-- Accent: `#26b88e` with `#091310` text (7.49:1) | Soft tint: `#162621` (6.25:1)
-- Danger: `#f87171` (6.37:1) | Soft tint: `#2b1919` (6.05:1)
-- Caution: `#f59e0b` (8.20:1) | Soft tint: `#292112` (7.40:1)
+All 41 pairings verified via `contrast-check.py` (text >= 4.5:1 WCAG AA, input boundaries >= 3.0:1 WCAG 1.4.11).
 
-### Light Mode (Warm Paper-Stone)
-- Canvas: `#f5f4ef`
-- Surface: `#fcfbf8`
-- Elevated: `#e8e6de`
-- Inset (code/inputs): `#efede6`
-- Text primary / secondary / muted: `#171714` (17.36:1) / `#47463f` (9.16:1) / `#5c5b52` (5.47-6.60:1)
-- Structural hairline: `#dcd9cf` | Control border: `#78766c` (3.89-4.41:1)
-- Accent: `#0f766e` with `#ffffff` text (5.47:1) | Soft tint: `#e1f0ec` (4.66:1)
-- Danger: `#be123c` (6.07:1) | Soft tint: `#fbe7ec` (5.31:1)
-- Caution: `#92400e` (6.85:1) | Soft tint: `#f7edd9` (6.10:1)
+### Dark Mode (Carbon Slate, default)
+- App chrome canvas: `#111214`
+- Primary pane surface: `#16181c`
+- Recessed input / control fill: `#1d2026`
+- Hover / elevated fill: `#252932`
+- Code / JSON well: `#0e1013`
+- Structural hairline: `#262930` | Input boundary: `#636c7d` (3.36:1) / `#6b7487` (3.48:1)
+- Text primary / secondary / muted: `#eceef2` (15.30:1) / `#b4bac6` (9.12:1) / `#8b93a3` (5.76:1)
+- Primary Accent (Cobalt): `#2c62d6` with `#ffffff` text (5.49:1) | Accent text: `#7da8ff` (7.55:1) | Soft tint: `#19253d` (7.68:1)
+- Semantic Success / Caution / Danger: `#4cc38a` (8.02:1) / `#e8a849` (8.57:1) / `#f27878` (6.55:1)
+
+### Light Mode (Studio Paper)
+- App chrome canvas: `#f5f6f8`
+- Primary pane surface: `#ffffff`
+- Recessed input / control fill: `#f0f2f6`
+- Hover / elevated fill: `#e6e9f0`
+- Code / JSON well: `#f7f8fa`
+- Structural hairline: `#e2e5ec` | Input boundary: `#828b9c` (3.43:1) / `#737c8f` (3.74:1)
+- Text primary / secondary / muted: `#14171f` (17.92:1) / `#474f5e` (8.24:1) / `#5b6475` (5.96:1)
+- Primary Accent (Deep Cobalt): `#2454be` with `#ffffff` text (6.80:1) | Accent text: `#1e4db7` (7.50:1) | Soft tint: `#e8effd` (7.50:1)
+- Semantic Success / Caution / Danger: `#147043` (6.13:1) / `#915306` (6.10:1) / `#be1e35` (6.13:1)
 
 ## Typography (R-06)
 
-- **UI Sans:** `IBM Plex Sans` chosen for its crisp neo-grotesque clarity on financial and technical tables without looking like the AI default `Inter`.
-- **Code & Numerals:** `IBM Plex Mono` chosen for unambiguous glyph separation (`0`/`O`, `1`/`l`/`I`) in merchant codes, API keys, timestamps, and JSON payloads, with `font-variant-numeric: tabular-nums`.
-- **Headings:** Natural sentence case (`Merchant`, `Endpoint`, `Parameters`, `Response`) with weight and ledger numbering rather than wide-tracked all-caps labels.
+- **UI Sans:** `Plus Jakarta Sans` / `IBM Plex Sans` — keeping `IBM Plex Sans` for neutral Swiss-technical legibility across dense tables and forms without looking like generic Inter.
+- **Code & Numerals:** `IBM Plex Mono` with `font-variant-numeric: tabular-nums` for HTTP paths, timestamps, merchant codes, and JSON payloads.
+- **Headings:** Sentence-case functional titles (`Merchant`, `Parameters`, `Response`, `History`) — no uppercase wide-tracked headers, no `01/02/03` decorative numbering.
 
-## Layout & Responsive States (R-03, R-12, R-14)
+## Layout & Anti-Wireframe Rules (R-03, R-12, R-14)
 
-- **Zero nested boxes:** Flat architectural split-pane grid separated by `1px` hairlines (`border-right`, `border-bottom`). Shadows appear only on floating modals and toast overlays as an elevation marker (R-12). Zero `backdrop-filter: blur` glassmorphism (R-10).
-- **Three deliberate viewport states:**
-  1. **Desktop (`>= 1120px`):** Full-width ledger header, compact environment bar, 2-column split workbench (`minmax(400px, 460px) 1fr`).
-  2. **Tablet (`680px - 1119px`):** Single workbench stack with purposeful 2-column internal grids (Merchant 2-col, Parameters 2-col, History filters 2x2) so controls stay proportioned instead of stretching full-width.
-  3. **Mobile (`< 680px`):** Dedicated compact two-row header (wordmark + theme toggle on row 1, full-width segmented nav on row 2, zero collision), stacked toolbar, minimum `44px` tap targets on all interactive controls, zero horizontal overflow.
+- **Border restraint:** Utility and secondary buttons (`Generate Trx`, `Export cURL`, `Switch`, `Clear`, `+ New`, `Edit`, `Light`, `Sign out`) are borderless ghost controls that reveal a tonal fill on hover — eliminating wireframe box clutter while keeping >= 9:1 text contrast.
+- **Single focal CTA:** `Save Credentials` uses a quiet tonal secondary fill so `Send Request` is the sole high-contrast Cobalt action on screen.
+- **Compact Merchant bar:** Displays inline merchant dropdown (`#merchantSelect`) in a single `44px` strip and defaults to collapsed so Parameters stay immediately above the fold; clicking `Edit` or `+ New` expands the credential inputs inline.
+- **Balanced 50 / 50 viewport split:** Left Request Composer and Right Response + Activity Workbench share the screen evenly and fill viewport height cleanly on desktop (`>= 1080px`), stack cleanly with 2-column internal grids on tablet (`680px - 1079px`), and collapse into a thumb-friendly single column with `>= 44px` tap targets on mobile (`< 680px`).
 
 ## Written Rationale for Key Decisions (R-31)
 
-- **Color:** Warm stone/charcoal with deep financial teal creates an unmistakable ledger character and avoids the default blue-purple dark SaaS clone (R-01, R-30).
-- **Layout:** Flat hairline-divided panes remove 4-layer nested box clutter so the Response payload and active form fields dominate the viewport (R-12, R-14).
-- **Typography:** IBM Plex Sans + IBM Plex Mono pair naturally across UI labels and tabular payment data with crisp character legibility (R-06).
-- **Radii:** Sharp `4px` on inputs/buttons/badges and `6px` on dialogs distinguish controls cleanly without pill-shaped monotony (R-11).
-- **Icons:** Wordmark uses text only (R-23); tabs and actions rely on clear labels rather than uniform decorative stroke icons (R-04).
-- **Motion:** Hover, focus, and tab states only (`MOTION 1`), with zero endless pulse animations and full `prefers-reduced-motion` support (R-19, R-39).
+- **Color:** Cool carbon slate + single Cobalt primary action removes the neon-mint AI terminal trope and gives `Send Request` clear visual dominance (R-01, R-29).
+- **Layout:** Full-width Request Command Bar + collapsed 1-line Merchant selector + 50/50 split mirrors real API workbenches and eliminates left-rail cramping and right-pane dead void (R-05, C-3).
+- **Borders:** Tonal surfaces and borderless ghost utilities replace loud wireframe borders around every chip and button while preserving >= 3:1 input boundaries (R-12, R-14, R-25).
+- **Typography:** Sentence-case IBM Plex Sans + IBM Plex Mono prioritize scannability of payment fields and JSON over stylistic ornament (R-06).
+- **Radii:** `6px` on inputs/buttons, `8px` on composite command bar and modals — cohesive, modern, zero pill monotony (R-11).
+- **Motion:** Hover/focus/tab transitions only (`MOTION 1`), zero decorative pulses or loops (R-19, R-39).

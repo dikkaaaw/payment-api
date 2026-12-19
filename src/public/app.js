@@ -429,6 +429,7 @@ async function selectProject(projectId) {
     document.getElementById('branchIndicator').textContent = currentProject.defaultBranch
 
     const isCustom = projectId === 'custom'
+    document.querySelector('.branch-group')?.classList.toggle('hidden', isCustom)
     document.getElementById('merchantSection').classList.toggle('hidden', isCustom)
     document.getElementById('endpointSection').classList.toggle('hidden', isCustom)
     document.getElementById('paramsSection').classList.toggle('hidden', isCustom)
@@ -1571,6 +1572,15 @@ document.getElementById('copyCurlBtn').onclick = () => {
 }
 
 document.getElementById('addMerchantBtn').onclick = () => {
+    const section = document.getElementById('merchantSection')
+    const toggle = document.getElementById('merchantToggleBtn')
+    if (section.classList.contains('collapsed')) {
+        section.classList.remove('collapsed')
+        if (toggle) {
+            toggle.setAttribute('aria-expanded', 'true')
+            toggle.textContent = 'Done'
+        }
+    }
     clearMerchantForm()
     document.getElementById('merchantName').focus()
 }
@@ -1614,6 +1624,7 @@ document.getElementById('merchantToggleBtn').onclick = (e) => {
     section.classList.toggle('collapsed')
     const collapsed = section.classList.contains('collapsed')
     e.currentTarget.setAttribute('aria-expanded', String(!collapsed))
+    e.currentTarget.textContent = collapsed ? 'Edit' : 'Done'
     localStorage.setItem('apiClient_merchantCollapsed', collapsed ? '1' : '0')
     if (collapsed) document.getElementById('endpointSelect')?.focus()
 }
@@ -1652,8 +1663,11 @@ loadProjects()
 renderHistory()
 setupModeSwitch()
 
-// merchant default collapsed kalau sebelumnya ditutup (fokus ke endpoint+params)
-if (localStorage.getItem('apiClient_merchantCollapsed') === '1') {
-    document.getElementById('merchantSection').classList.add('collapsed')
-    document.getElementById('merchantToggleBtn').setAttribute('aria-expanded', 'false')
+// merchant default collapsed agar parameter langsung terlihat di atas fold
+const merchantExpandedPref = localStorage.getItem('apiClient_merchantCollapsed') === '0'
+document.getElementById('merchantSection').classList.toggle('collapsed', !merchantExpandedPref)
+const merchantToggleEl = document.getElementById('merchantToggleBtn')
+if (merchantToggleEl) {
+    merchantToggleEl.setAttribute('aria-expanded', String(merchantExpandedPref))
+    merchantToggleEl.textContent = merchantExpandedPref ? 'Done' : 'Edit'
 }

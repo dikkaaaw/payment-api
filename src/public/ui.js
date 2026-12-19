@@ -7,21 +7,21 @@
             if (styleReady) return;
             styleReady = true;
             const css = `
-.ui-backdrop{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(10,10,8,.72)}
-.ui-card{width:min(430px,100%);background:var(--bg-surface,#191916);border:1px solid var(--border-control,#6b6961);border-radius:var(--radius-lg,6px);padding:20px;box-shadow:var(--shadow-overlay,0 18px 44px rgba(0,0,0,.58))}
-.ui-card h4{margin:0 0 8px;font-size:1rem;font-weight:600;color:var(--text-main,#f2f1ec)}
-.ui-msg{font-size:.84rem;line-height:1.6;color:var(--text-sub,#c4c2b8);word-break:break-word}
-.ui-msg code{font-family:var(--mono,'IBM Plex Mono',monospace);font-size:.78rem;background:var(--bg-inset,#10100e);border:1px solid var(--hairline,#2c2c27);padding:2px 6px;border-radius:4px;color:var(--accent-text,#26b88e)}
-.ui-input{width:100%;margin-top:14px;height:38px;font-size:.85rem;background:var(--bg-inset,#10100e);border:1px solid var(--border-control,#6b6961);border-radius:4px;padding:0 11px;color:var(--text-main,#f2f1ec);font-family:inherit}
-.ui-input:focus-visible{border-color:var(--accent,#26b88e);outline:2px solid var(--accent,#26b88e);outline-offset:0}
+.ui-backdrop{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(10,12,16,.72)}
+.ui-card{width:min(430px,100%);background:var(--bg-surface,#16181c);border:1px solid var(--hairline,#262930);border-radius:var(--radius-lg,8px);padding:20px;box-shadow:var(--shadow-overlay,0 20px 50px rgba(0,0,0,.55))}
+.ui-card h4{margin:0 0 8px;font-size:1rem;font-weight:600;color:var(--text-main,#eceef2)}
+.ui-msg{font-size:.84rem;line-height:1.6;color:var(--text-sub,#b4bac6);word-break:break-word}
+.ui-msg code{font-family:var(--mono,'IBM Plex Mono',monospace);font-size:.78rem;background:var(--bg-code,#0e1013);border:1px solid var(--hairline,#262930);padding:2px 6px;border-radius:4px;color:var(--accent-text,#7da8ff)}
+.ui-input{width:100%;margin-top:14px;height:38px;font-size:.85rem;background:var(--bg-inset,#1d2026);border:1px solid var(--border-control,#636c7d);border-radius:6px;padding:0 11px;color:var(--text-main,#eceef2);font-family:inherit}
+.ui-input:focus-visible{border-color:var(--accent-text,#7da8ff);outline:2px solid var(--accent-text,#7da8ff);outline-offset:0}
 .ui-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-.ui-actions button{appearance:none;-webkit-appearance:none;min-height:36px;padding:0 14px;border-radius:4px;border:1px solid transparent;font-family:inherit;font-size:.8125rem;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .12s,border-color .12s,color .12s}
-.ui-btn-ghost{background:var(--bg-surface,#191916);color:var(--text-main,#f2f1ec);border-color:var(--border-control,#6b6961)}
-.ui-btn-ghost:hover{background:var(--bg-elevated,#21211d)}
-.ui-btn-primary{background:var(--accent,#26b88e);color:var(--on-accent,#091310);font-weight:600}
-.ui-btn-primary:hover{background:var(--accent-hover,#34cba0)}
-.ui-btn-danger{background:var(--red-soft,#2b1919);color:var(--red,#f87171);border-color:var(--red-border,#f87171);font-weight:600}
-.ui-btn-danger:hover{background:var(--red,#f87171);color:#121210}
+.ui-actions button{appearance:none;-webkit-appearance:none;min-height:36px;padding:0 14px;border-radius:6px;border:1px solid transparent;font-family:inherit;font-size:.8125rem;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .12s,border-color .12s,color .12s}
+.ui-btn-ghost{background:transparent;color:var(--text-sub,#b4bac6)}
+.ui-btn-ghost:hover{background:var(--bg-hover,#252932);color:var(--text-main,#eceef2)}
+.ui-btn-primary{background:var(--accent,#2c62d6);color:var(--on-accent,#ffffff);font-weight:600}
+.ui-btn-primary:hover{background:var(--accent-hover,#2454be)}
+.ui-btn-danger{background:var(--red-soft,#2b1719);color:var(--red,#f27878);border-color:var(--red-border,#f27878);font-weight:600}
+.ui-btn-danger:hover{background:var(--red,#f27878);color:#111214}
 `;
             const tag = document.createElement('style');
             tag.textContent = css;

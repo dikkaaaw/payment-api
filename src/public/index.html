@@ -25,19 +25,19 @@
 
         <header class="app-header">
             <div class="app-header-inner">
-                <a href="/" class="brand">
-                    <span class="brand-rule" aria-hidden="true"></span>
-                    <h1 class="brand-title">Payment API Client</h1>
-                    <span class="version">v1.0</span>
-                </a>
+                <div class="header-left">
+                    <a href="/" class="brand">
+                        <h1 class="brand-title">Payment API Client</h1>
+                        <span class="version">v1.0</span>
+                    </a>
 
-                <nav class="app-nav" aria-label="Workspace navigation">
-                    <a href="/" class="app-nav-link active" aria-current="page">API Client</a>
-                    <a href="/integrasi" class="app-nav-link">Integrasi PRD</a>
-                </nav>
+                    <nav class="app-nav" aria-label="Workspace navigation">
+                        <a href="/" class="app-nav-link active" aria-current="page">API Client</a>
+                        <a href="/integrasi" class="app-nav-link">Integrasi PRD</a>
+                    </nav>
+                </div>
 
                 <div class="nav-actions">
-                    <span class="kbd-hint" title="Send active request"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> Send</span>
                     <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Switch color theme">
                         Light
                     </button>
@@ -45,16 +45,15 @@
             </div>
         </header>
 
-        <main id="mainContent" class="container">
+        <main id="mainContent" class="container workbench-shell">
             <div class="top-bar" role="region" aria-label="Project and target server controls">
                 <div class="selector-group">
                     <label for="projectSelect">Project</label>
                     <select id="projectSelect"></select>
                 </div>
 
-                <span class="toolbar-divider" aria-hidden="true"></span>
-
-                <div class="selector-group">
+                <div class="selector-group branch-group">
+                    <span class="toolbar-divider" aria-hidden="true"></span>
                     <span class="toolbar-label">Branch</span>
                     <span id="branchIndicator" class="branch-indicator">-</span>
                     <button id="switchBranchBtn" class="btn btn-ghost btn-sm" type="button">Switch</button>
@@ -62,7 +61,7 @@
 
                 <span class="toolbar-divider" aria-hidden="true"></span>
 
-                <div class="selector-group">
+                <div class="selector-group target-group">
                     <span class="toolbar-label">Target</span>
                     <div class="mode-switch" role="group" aria-label="Request target mode">
                         <button id="modeLocalBtn" class="mode-btn active" type="button" aria-pressed="true">Local</button>
@@ -81,36 +80,60 @@
                 <div class="selector-group server-controls">
                     <span class="toolbar-label">Server</span>
                     <span id="serverStatus" class="status-badge status-unknown">Checking...</span>
-                    <button id="startServerBtn" class="btn btn-success btn-sm" type="button">Start</button>
-                    <button id="stopServerBtn" class="btn btn-danger btn-sm" type="button">Stop</button>
+                    <button id="startServerBtn" class="btn btn-ghost btn-sm btn-start" type="button">Start</button>
+                    <button id="stopServerBtn" class="btn btn-ghost btn-sm btn-stop" type="button">Stop</button>
                 </div>
             </div>
 
+            <section class="request-bar-section" id="endpointSection" aria-label="Active endpoint and send request">
+                <div class="request-bar-row">
+                    <div class="request-bar-composite">
+                        <span id="endpointMethod" class="method-badge">-</span>
+                        <label class="sr-only" for="endpointSelect">Endpoint</label>
+                        <select id="endpointSelect" class="endpoint-select"></select>
+                        <div id="endpointInfo" class="endpoint-info">
+                            <code id="endpointPath">-</code>
+                        </div>
+                    </div>
+
+                    <div class="request-bar-actions">
+                        <a id="docsLink" href="#" target="_blank" rel="noopener" class="docs-link">API Docs</a>
+                        <button id="sendRequestBtn" class="btn btn-primary" type="button" title="Send request (Ctrl+Enter)">
+                            Send Request
+                        </button>
+                    </div>
+                </div>
+
+                <div class="request-bar-meta">
+                    <div id="currencyContainer"></div>
+                    <div id="responseFields" class="response-fields"></div>
+                </div>
+            </section>
+
             <div class="main-content">
                 <div class="left-panel">
-                    <section class="section collapsible" id="merchantSection" aria-labelledby="merchantHeading">
-                        <div class="section-header">
-                            <div class="section-title-group">
-                                <h2 id="merchantHeading"><span class="ledger-index">01</span> Merchant</h2>
-                                <span id="activeMerchantPill" class="active-merchant-pill"></span>
+                    <section class="section collapsible collapsed merchant-section" id="merchantSection" aria-labelledby="merchantHeading">
+                        <div class="merchant-bar">
+                            <div class="merchant-bar-left">
+                                <h2 id="merchantHeading">Merchant</h2>
+                                <label class="sr-only" for="merchantSelect">Active merchant</label>
+                                <select id="merchantSelect" class="merchant-inline-select"></select>
+                                <span id="activeMerchantPill" class="sr-only"></span>
                             </div>
                             <div class="section-head-actions">
-                                <button id="addMerchantBtn" class="btn btn-ghost btn-sm" type="button">+ New</button>
                                 <button
                                     id="merchantToggleBtn"
-                                    class="icon-toggle"
+                                    class="btn btn-ghost btn-sm"
                                     type="button"
-                                    aria-expanded="true"
+                                    aria-expanded="false"
                                     aria-controls="merchantBody"
-                                    aria-label="Toggle merchant credentials"
                                 >
-                                    ▾
+                                    Edit
                                 </button>
+                                <button id="addMerchantBtn" class="btn btn-ghost btn-sm" type="button">+ New</button>
                             </div>
                         </div>
                         <div id="merchantBody" class="collapsible-body">
-                            <label class="sr-only" for="merchantSelect">Active merchant</label>
-                            <select id="merchantSelect" class="full-width"></select>
                             <div id="merchantForm" class="compact-form">
                                 <div class="mini-field">
                                     <label for="merchantName">Merchant Name</label>
@@ -128,45 +151,34 @@
                                     <label for="merchantSecretKey">Secret Key</label>
                                     <input type="text" id="merchantSecretKey" class="mono-input" placeholder="Secret key" />
                                 </div>
-                                <div class="btn-row">
-                                    <button id="saveMerchantBtn" class="btn btn-primary" type="button">Save Credentials</button>
-                                    <button id="deleteMerchantBtn" class="btn btn-danger" type="button">Delete</button>
+                                <div class="btn-row merchant-actions">
+                                    <button id="saveMerchantBtn" class="btn btn-secondary btn-sm" type="button">Save Credentials</button>
+                                    <button id="deleteMerchantBtn" class="btn btn-ghost-danger btn-sm" type="button">Delete</button>
                                 </div>
                             </div>
                         </div>
                     </section>
 
-                    <section class="section" id="endpointSection" aria-labelledby="endpointHeading">
+                    <section class="section params-section" id="paramsSection" aria-labelledby="paramsHeading">
                         <div class="section-header">
-                            <h2 id="endpointHeading"><span class="ledger-index">02</span> Endpoint</h2>
-                            <a id="docsLink" href="#" target="_blank" rel="noopener" class="docs-link">API Docs</a>
+                            <h2 id="paramsHeading">Parameters</h2>
+                            <div class="section-head-actions">
+                                <button id="generateTrxBtn" class="btn btn-ghost btn-sm" type="button" title="Regenerate transaction code">
+                                    Regenerate Trx
+                                </button>
+                                <button id="exportCurlBtn" class="btn btn-ghost btn-sm" type="button">Export cURL</button>
+                            </div>
                         </div>
-                        <label class="sr-only" for="endpointSelect">Endpoint</label>
-                        <select id="endpointSelect" class="full-width"></select>
-                        <div id="endpointInfo" class="endpoint-info">
-                            <span id="endpointMethod" class="method-badge">-</span>
-                            <code id="endpointPath">-</code>
-                        </div>
-                        <div id="currencyContainer"></div>
-                        <div id="responseFields" class="response-fields"></div>
-                    </section>
-
-                    <section class="section" id="paramsSection" aria-labelledby="paramsHeading">
-                        <h2 id="paramsHeading"><span class="ledger-index">03</span> Parameters</h2>
                         <div id="paramsForm" class="params-grid"></div>
-                        <div class="btn-row">
-                            <button id="generateTrxBtn" class="btn btn-ghost" type="button" title="Regenerate transaction code">
-                                Generate Trx
-                            </button>
-                            <button id="sendRequestBtn" class="btn btn-primary" type="button">Send Request</button>
-                            <button id="exportCurlBtn" class="btn btn-ghost" type="button">Export cURL</button>
-                        </div>
                     </section>
 
-                    <section class="section hidden" id="customSection" aria-labelledby="customHeading">
+                    <section class="section hidden custom-section" id="customSection" aria-labelledby="customHeading">
                         <div class="section-header">
-                            <h2 id="customHeading"><span class="ledger-index">01</span> Custom Request</h2>
-                            <button id="importCurlBtn" class="btn btn-ghost btn-sm" type="button">Import cURL</button>
+                            <h2 id="customHeading">Custom Request</h2>
+                            <div class="section-head-actions">
+                                <button id="importCurlBtn" class="btn btn-ghost btn-sm" type="button">Import cURL</button>
+                                <button id="customClearBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+                            </div>
                         </div>
 
                         <div class="saved-row">
@@ -174,25 +186,28 @@
                             <select id="savedRequestSelect" class="saved-select">
                                 <option value="">Saved requests...</option>
                             </select>
-                            <button id="saveRequestBtn" class="btn btn-secondary" type="button">Save</button>
-                            <button id="deleteRequestBtn" class="btn btn-danger" type="button">Delete</button>
+                            <button id="saveRequestBtn" class="btn btn-secondary btn-sm" type="button">Save</button>
+                            <button id="deleteRequestBtn" class="btn btn-ghost-danger btn-sm" type="button">Delete</button>
                         </div>
 
                         <div class="custom-url-row">
-                            <label class="sr-only" for="customMethod">HTTP method</label>
-                            <select id="customMethod" class="method-select">
-                                <option>GET</option>
-                                <option>POST</option>
-                                <option>PUT</option>
-                                <option>PATCH</option>
-                                <option>DELETE</option>
-                            </select>
-                            <label class="sr-only" for="customUrl">Request URL</label>
-                            <input
-                                type="text"
-                                id="customUrl"
-                                placeholder="https://api.provider.com/v1/endpoint"
-                            />
+                            <div class="custom-url-composite">
+                                <label class="sr-only" for="customMethod">HTTP method</label>
+                                <select id="customMethod" class="method-select">
+                                    <option>GET</option>
+                                    <option>POST</option>
+                                    <option>PUT</option>
+                                    <option>PATCH</option>
+                                    <option>DELETE</option>
+                                </select>
+                                <label class="sr-only" for="customUrl">Request URL</label>
+                                <input
+                                    type="text"
+                                    id="customUrl"
+                                    placeholder="https://api.provider.com/v1/endpoint"
+                                />
+                            </div>
+                            <button id="customSendBtn" class="btn btn-primary" type="button">Send</button>
                         </div>
 
                         <div class="sub-tabbar" role="tablist" aria-label="Custom request sections">
@@ -275,24 +290,20 @@ await ctx.aesDecrypt(ct, key, iv)  // key/iv: hex or text
 ctx.headers['Signature'] = ctx.md5(ctx.body + 'secret')</pre>
                             </details>
                         </div>
-
-                        <div class="btn-row action-footer">
-                            <button id="customSendBtn" class="btn btn-primary" type="button">Send</button>
-                            <button id="customClearBtn" class="btn btn-ghost" type="button">Clear</button>
-                        </div>
                     </section>
                 </div>
 
                 <div class="right-panel">
-                    <section class="section" aria-labelledby="responseHeading">
+                    <section class="section response-pane-section" aria-labelledby="responseHeading">
                         <div class="section-header">
                             <h2 id="responseHeading">Response</h2>
+                            <span class="kbd-hint" title="Send active request"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>
                         </div>
                         <div id="responseArea" class="response-area" aria-live="polite">
                             <div class="response-placeholder">
-                                <span class="placeholder-title">No response captured yet</span>
+                                <span class="placeholder-title">Ready to send</span>
                                 <span class="placeholder-sub">
-                                    Select a merchant and endpoint on the left, then click Send Request or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.
+                                    Configure parameters on the left, then click Send Request or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.
                                 </span>
                             </div>
                         </div>
@@ -321,7 +332,7 @@ ctx.headers['Signature'] = ctx.md5(ctx.body + 'secret')</pre>
                                     data-wb-target="callbackSection"
                                 >
                                     Callback Inbox
-                                    <span id="callbackLiveDot" class="live-tag" title="Auto-refresh active">Live</span>
+                                    <span id="callbackLiveDot" class="live-dot" title="Auto-refresh active" aria-hidden="true"></span>
                                     <span id="callbackCountBadge" class="count-badge"></span>
                                 </button>
                                 <button
@@ -376,7 +387,7 @@ ctx.headers['Signature'] = ctx.md5(ctx.body + 'secret')</pre>
                                     <input type="text" id="callbackUrlInput" />
                                     <button id="copyCallbackUrlBtn" class="copy-btn" type="button">Copy</button>
                                 </div>
-                                <button id="clearCallbacksBtn" class="btn btn-danger btn-sm" type="button">Clear</button>
+                                <button id="clearCallbacksBtn" class="btn btn-ghost-danger btn-sm" type="button">Clear</button>
                             </div>
                             <div class="callback-meta-bar">
                                 <label class="callback-toggle">

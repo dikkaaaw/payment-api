@@ -297,10 +297,10 @@ function loginPageHtml(errorMsg = '', { nextPath = '/', locked = false } = {}) {
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <style>
         .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-        .login-box { width: min(380px, 100%); background: var(--bg-surface); border: 1px solid var(--border-control); border-radius: var(--radius-lg); padding: 24px; }
-        .login-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
-        .login-box h1 { font-size: 1rem; font-weight: 600; color: var(--text-main); }
-        .login-sub { font-size: 0.8125rem; color: var(--text-dim); margin-bottom: 16px; }
+        .login-box { width: min(380px, 100%); background: var(--bg-surface); border: 1px solid var(--hairline); border-radius: var(--radius-lg); padding: 26px; box-shadow: var(--shadow-overlay); }
+        .login-brand { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+        .login-box h1 { font-size: 1.05rem; font-weight: 600; color: var(--text-main); letter-spacing: -0.015em; }
+        .login-sub { font-size: 0.8125rem; color: var(--text-dim); margin-bottom: 18px; line-height: 1.5; }
         .login-box label { display: block; font-size: 0.78rem; font-weight: 500; color: var(--text-sub); margin-bottom: 6px; }
         .login-box input { width: 100%; margin-bottom: 14px; }
         .login-box button { width: 100%; height: 38px; }
@@ -310,8 +310,8 @@ function loginPageHtml(errorMsg = '', { nextPath = '/', locked = false } = {}) {
     <main class="login-wrap">
         <form class="login-box" method="POST" action="/auth/login">
             <div class="login-brand">
-                <span class="brand-rule" aria-hidden="true"></span>
                 <h1>Payment API Client</h1>
+                <span class="version">v1.0</span>
             </div>
             <p class="login-sub">Enter your workspace access password to continue.</p>
             <input type="hidden" name="next" value="${escapeHtml(safeNext)}" />
