@@ -7,12 +7,12 @@ let docsDirty = false;
 let loading = false;
 let genAbort = null;
 
-const CURRENCIES = ['THB', 'INR', 'VND', 'PKR', 'NPR', 'PHP', 'IDR', 'MYR', 'USD', 'BDT'];
+const CURRENCIES = ['THB', 'INR', 'VND', 'PKR', 'NPR', 'PHP', 'IDR', 'MYR', 'USD', 'BDT', 'BRL', 'JPY', 'KRW', 'EGP', 'COP'];
 const FEATURES = ['Deposit', 'Payout', 'Balance', 'Query', 'Callback'];
 
 function methodClass(m) {
     m = (m || 'POST').toUpperCase();
-    return { GET: 'm-get', POST: 'm-post', PUT: 'm-put', PATCH: 'm-patch', DELETE: 'm-del' }[m] || 'm-post';
+    return { GET: 'm-get', POST: 'm-post', PUT: 'm-put', PATCH: 'm-patch', DELETE: 'm-delete' }[m] || 'm-post';
 }
 
 const $ = (id) => document.getElementById(id);
@@ -195,7 +195,11 @@ function updateMetaBadge() {
 });
 $('fCurrencies').addEventListener('change', updateMetaBadge);
 $('fFeatures').addEventListener('change', updateMetaBadge);
-$('fProject').addEventListener('change', () => loadList());
+$('fProject').addEventListener('change', () => {
+    localStorage.setItem('apiClient_integrasiProject', $('fProject').value || '');
+    loadList();
+});
+$('savedPrdSearch')?.addEventListener('input', () => renderList());
 
 /* ---------- generate ---------- */
 function metaFromForm() {
@@ -294,6 +298,7 @@ async function generate() {
         });
         currentRow = res.row;
         currentId = res.row.id;
+        localStorage.setItem('apiClient_integrasiLastId', currentId);
         renderPrd(currentRow);
         await loadList();
         highlightActive();
@@ -356,11 +361,21 @@ async function loadList() {
 
 function renderList(emptyMsg = 'Belum ada PRD untuk project ini.') {
     const el = $('savedList');
-    if (!prdList.length) {
-        el.innerHTML = `<div class="hint-list">${emptyMsg}</div>`;
+    const q = ($('savedPrdSearch')?.value || '').trim().toLowerCase();
+    const visible = q
+        ? prdList.filter(
+              (r) =>
+                  (r.provider_name || '').toLowerCase().includes(q) ||
+                  (r.environment || '').toLowerCase().includes(q) ||
+                  (r.base_url || '').toLowerCase().includes(q)
+          )
+        : prdList;
+
+    if (!visible.length) {
+        el.innerHTML = `<div class="hint-list">${q ? `Tidak ada PRD yang cocok dengan "${esc(q)}".` : emptyMsg}</div>`;
         return;
     }
-    el.innerHTML = prdList
+    el.innerHTML = visible
         .map(
             (r) => `<div class="saved-item ${r.id === currentId ? 'active' : ''}" data-id="${esc(r.id)}">
                 <button type="button" class="saved-item-btn" data-open="${esc(r.id)}">
@@ -406,7 +421,7 @@ $('savedList').addEventListener('click', async (e) => {
     if (metaIsDirty()) {
         const ok = await uiConfirm({
             title: 'Buang perubahan metadata?',
-            message: 'Metadata PRD ini sudah diedit tapi belum di-regenerate. MelPRD lain akan membuang perubahannya.',
+            message: 'Metadata PRD ini sudah diedit tapi belum di-regenerate. Membuka PRD lain akan membuang perubahannya.',
             confirmText: 'Buang & buka',
             danger: true,
         });
@@ -416,6 +431,7 @@ $('savedList').addEventListener('click', async (e) => {
         const row = await api('/api/integrations/' + item.dataset.id);
         currentId = row.id;
         currentRow = row;
+        localStorage.setItem('apiClient_integrasiLastId', currentId);
         fillForm(row);
         renderPrd(row);
         highlightActive();
@@ -427,6 +443,7 @@ $('savedList').addEventListener('click', async (e) => {
 function resetForm() {
     currentId = null;
     currentRow = null;
+    localStorage.removeItem('apiClient_integrasiLastId');
     docsSource = null;
     docsPreviewText = null;
     $('fProvider').value = '';
@@ -446,7 +463,7 @@ function resetForm() {
     clearDocsDirty();
     updateMetaBadge();
     $('prdView').style.display = 'none';
-    $('prdEmpty').style.display = 'block';
+    $('prdEmpty').style.display = '';
     highlightActive();
 }
 $('newPrdBtn').addEventListener('click', resetForm);
@@ -536,17 +553,23 @@ function renderPrd(row) {
                 </div>
             </div>
             <div class="prd-actions">
-                <button class="btn btn-primary" id="sqlBtn">Setup SQL</button>
-                <button class="btn btn-ghost" id="copyMdBtn">Copy Markdown</button>
-                <button class="btn btn-ghost" id="regenBtn">Regenerate</button>
-                <button class="btn btn-ghost" id="delBtn" style="color:var(--red)">Hapus</button>
+                <button class="btn btn-secondary btn-sm" id="sqlBtn" type="button">Setup SQL</button>
+                <button class="btn btn-ghost btn-sm" id="copyMdBtn" type="button">Copy MD</button>
+                <button class="btn btn-ghost btn-sm" id="dlMdBtn" type="button">Download .md</button>
+                <button class="btn btn-ghost btn-sm" id="regenBtn" type="button">Regenerate</button>
+                <button class="btn btn-ghost-danger btn-sm" id="delBtn" type="button">Hapus</button>
             </div>
         </div>
-        ${meta.notes ? `<div class="ep-desc" style="margin-top:8px">Catatan: ${esc(meta.notes)}</div>` : ''}
+        ${meta.notes ? `<div class="ep-desc" style="margin-bottom:14px">Catatan: ${esc(meta.notes)}</div>` : ''}
 
         <div class="auth-card">
-            <b>Auth</b>: <span class="badge badge-auth">${esc(auth.type || 'none')}</span>
-            ${auth.where ? ` · ${esc(auth.where)}` : ''}
+            <div class="auth-card-head">
+                <div>
+                    <b>Auth</b>: <span class="badge badge-auth">${esc(auth.type || 'none')}</span>
+                    ${auth.where ? ` · <span class="auth-where">${esc(auth.where)}</span>` : ''}
+                </div>
+                ${auth.formula ? `<button type="button" class="copy-btn" id="copyFormulaBtn">Copy formula</button>` : ''}
+            </div>
             ${auth.formula ? `<div class="formula">${esc(auth.formula)}</div>` : ''}
         </div>
 
@@ -592,6 +615,8 @@ function renderPrd(row) {
     $('prdEmpty').style.display = 'none';
 
     $('copyMdBtn').addEventListener('click', copyMarkdown);
+    $('dlMdBtn').addEventListener('click', downloadMarkdown);
+    $('copyFormulaBtn')?.addEventListener('click', () => copyText(auth.formula || '', 'Formula tersalin'));
     $('sqlBtn').addEventListener('click', () => openSqlModal(prd, row));
     const epSel = view.querySelector('#epSelect');
     if (epSel) {
@@ -777,6 +802,19 @@ async function copyMarkdown() {
     }
 }
 
+function downloadMarkdown() {
+    const md = prdToMarkdown();
+    if (!md) return toast('Tidak ada PRD untuk didownload', 'error');
+    const name = (currentRow?.provider_name || 'provider').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `prd-${name}.md`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast(`Downloaded prd-${name}.md`, 'success');
+}
+
 /* ---------- setup SQL (template, tanpa koneksi DB) ---------- */
 function buildSetupSql(prd) {
     const meta = prd.meta || {};
@@ -881,10 +919,32 @@ async function init() {
         const res = await api('/api/projects');
         const projects = (res.rows || res || []).filter((p) => p.id !== 'custom');
         $('fProject').innerHTML = projects.map((p) => `<option value="${esc(p.id)}">${esc(p.name || p.id)}</option>`).join('');
-        if (!projects.length) $('fProject').innerHTML = '<option value="">(tidak ada project)</option>';
+        if (!projects.length) {
+            $('fProject').innerHTML = '<option value="">(tidak ada project)</option>';
+        } else {
+            const savedProj = localStorage.getItem('apiClient_integrasiProject');
+            if (savedProj && projects.some((p) => p.id === savedProj)) {
+                $('fProject').value = savedProj;
+            }
+        }
     } catch {
         $('fProject').innerHTML = '<option value="">(gagal load project)</option>';
     }
     await loadList();
+
+    // Restore last opened PRD if still in current project list
+    const lastId = localStorage.getItem('apiClient_integrasiLastId');
+    if (lastId && prdList.some((r) => r.id === lastId)) {
+        try {
+            const row = await api('/api/integrations/' + lastId);
+            currentId = row.id;
+            currentRow = row;
+            fillForm(row);
+            renderPrd(row);
+            highlightActive();
+        } catch {
+            localStorage.removeItem('apiClient_integrasiLastId');
+        }
+    }
 }
 init();

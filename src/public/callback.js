@@ -7,6 +7,16 @@ function callbackUrl() {
     return localStorage.getItem('apiClient_callbackUrl') || location.origin + '/cb'
 }
 
+function parseJsonSafe(val) {
+    if (!val) return null
+    if (typeof val === 'object') return val
+    try {
+        return JSON.parse(val)
+    } catch {
+        return null
+    }
+}
+
 async function loadCallbacks() {
     try {
         callbackEvents = (await API.get('/api/callbacks?limit=50')) || []
@@ -15,7 +25,8 @@ async function loadCallbacks() {
         callbackEvents = []
         const list = document.getElementById('callbackList')
         if (list) {
-            list.innerHTML = '<div class="history-empty"><strong>Failed to load callbacks</strong>Verify that the local server is running and refresh.</div>'
+            list.innerHTML =
+                '<div class="history-empty"><strong>Failed to load callbacks</strong>Verify that the server is running and refresh.</div>'
         }
     }
 }
@@ -25,31 +36,80 @@ function renderCallbacks() {
     if (!list) return
 
     if (!callbackEvents.length) {
-        list.innerHTML = '<div class="history-empty"><strong>No callbacks received yet</strong>Copy the receiver URL above and point your provider webhook to it.</div>'
+        list.innerHTML =
+            '<div class="history-empty"><strong>No callbacks received yet</strong>Copy the receiver URL above (or click Use Inbox on callback_url) and point your provider webhook to it.</div>'
         return
     }
 
     list.innerHTML = callbackEvents
         .map((e) => {
-            const body = e.body || ''
-            const preview = body.length > 600 ? body.slice(0, 600) + '…' : body
+            const rawBody = e.body || ''
+            const parsedBody = parseJsonSafe(rawBody)
+            const prettyBodyText = parsedBody ? JSON.stringify(parsedBody, null, 2) : rawBody
+            const bodyHtml = parsedBody
+                ? typeof highlightJson === 'function'
+                    ? highlightJson(parsedBody)
+                    : escHtml(prettyBodyText)
+                : escHtml(rawBody)
+
+            const headersObj = parseJsonSafe(e.headers) || {}
+            const headerEntries = Object.entries(headersObj)
+            const queryObj = parseJsonSafe(e.query) || {}
+            const queryEntries = Object.entries(queryObj)
+            const method = String(e.method || 'POST').toUpperCase()
+            const mCls = 'm-' + method.toLowerCase()
+
+            const headersBlock = headerEntries.length
+                ? `<details class="cb-details">
+                    <summary>Headers <span class="cnt">${headerEntries.length}</span></summary>
+                    <div class="cb-headers-body mono">${headerEntries
+                        .map(([k, v]) => `<span class="hd-k">${escHtml(k)}</span>: ${escHtml(v)}`)
+                        .join('<br>')}</div>
+                   </details>`
+                : ''
+
+            const queryBlock = queryEntries.length
+                ? `<details class="cb-details">
+                    <summary>Query <span class="cnt">${queryEntries.length}</span></summary>
+                    <div class="cb-headers-body mono">${queryEntries
+                        .map(([k, v]) => `<span class="hd-k">${escHtml(k)}</span>: ${escHtml(v)}`)
+                        .join('<br>')}</div>
+                   </details>`
+                : ''
+
             return `
-        <div class="callback-item">
+        <div class="callback-item" data-cb-id="${escapeHtml(e.uuid || e.id)}">
             <div class="callback-head">
-                <span class="callback-method">${escHtml(e.method)}</span>
-                <code class="callback-path">${escHtml(e.path || '')}</code>
-                <span class="callback-time">${new Date(e.received_at).toLocaleTimeString()}</span>
-                <button class="copy-btn" type="button" data-copy="${escapeHtml(body)}">Copy</button>
+                <div class="callback-meta">
+                    <span class="callback-method ${mCls}">${escHtml(method)}</span>
+                    <code class="callback-path">${escHtml(e.path || '')}</code>
+                </div>
+                <div class="callback-head-actions">
+                    <span class="callback-time">${new Date(e.received_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+                    ${prettyBodyText ? `<button class="copy-btn" type="button" data-copy="${escapeHtml(prettyBodyText)}">Copy</button>` : ''}
+                    <button class="cb-del-btn" type="button" data-cb-del="${escapeHtml(e.uuid || e.id)}" title="Delete event" aria-label="Delete callback event">&times;</button>
+                </div>
             </div>
-            <div class="callback-meta">${escHtml(e.ip || '')}${
-                e.content_type ? ' · ' + escHtml(e.content_type) : ''
-            }</div>
-            ${preview ? `<pre class="callback-body">${escHtml(preview)}</pre>` : ''}
+            <div class="callback-submeta">${escHtml(e.ip || '')}${e.content_type ? ' · ' + escHtml(e.content_type) : ''}</div>
+            ${bodyHtml ? `<pre class="callback-body">${bodyHtml}</pre>` : '<div class="callback-empty-body">Empty body</div>'}
+            ${queryBlock}
+            ${headersBlock}
         </div>`
         })
         .join('')
 
     attachCopyButtons(list)
+    list.querySelectorAll('[data-cb-del]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.cbDel
+            try {
+                await API.delete('/api/callbacks/' + encodeURIComponent(id))
+                loadCallbacks()
+            } catch (err) {
+                if (typeof toast === 'function') toast('Failed to delete callback: ' + err.message, 'error')
+            }
+        })
+    })
 }
 
 function setupCallbackPanel() {

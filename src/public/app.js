@@ -233,19 +233,36 @@ async function renderHistory() {
                 minute: '2-digit',
                 second: '2-digit',
             })
+            const trxCode = extractTrxFromRequest({ rawParams: h.raw_params, body: null })
             return `
-        <button type="button" class="history-item" data-id="${escapeHtml(h.uuid)}" onclick="showHistoryDetail('${escapeHtml(h.uuid)}')">
-            <span class="history-method ${mCls}">${escapeHtml(method)}</span>
-            <span class="history-ep">
-                <span class="history-ep-name">${escapeHtml(h.endpoint_name)}</span>
-                <span class="history-ep-proj">${escapeHtml(h.project_id)}</span>
-            </span>
-            <span class="history-status ${h.success ? 'success' : 'error'}">${escapeHtml(statusText)}</span>
-            <span class="duration-badge">${escapeHtml(durText)}</span>
-            <span class="history-time">${escapeHtml(timeText)}</span>
-        </button>`
+        <div class="history-row">
+            <button type="button" class="history-item" data-id="${escapeHtml(h.uuid)}" onclick="showHistoryDetail('${escapeHtml(h.uuid)}')">
+                <span class="history-method ${mCls}">${escapeHtml(method)}</span>
+                <span class="history-ep">
+                    <span class="history-ep-name">${escapeHtml(h.endpoint_name)}</span>
+                    ${trxCode ? `<span class="history-ep-trx">${escapeHtml(trxCode)}</span>` : `<span class="history-ep-proj">${escapeHtml(h.project_id)}</span>`}
+                </span>
+                <span class="history-status ${h.success ? 'success' : 'error'}">${escapeHtml(statusText)}</span>
+                <span class="duration-badge">${escapeHtml(durText)}</span>
+                <span class="history-time">${escapeHtml(timeText)}</span>
+            </button>
+            <button type="button" class="history-del-btn" data-hist-del="${escapeHtml(h.uuid)}" title="Delete entry" aria-label="Delete history entry">&times;</button>
+        </div>`
         })
         .join('')
+
+    area.querySelectorAll('[data-hist-del]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+            e.stopPropagation()
+            const id = btn.dataset.histDel
+            try {
+                await API.delete('/api/history/' + encodeURIComponent(id))
+                renderHistory()
+            } catch (err) {
+                toast('Failed to delete entry: ' + err.message, 'error')
+            }
+        })
+    })
 }
 
 async function showHistoryDetail(uuid) {
@@ -942,6 +959,7 @@ function renderParams() {
                 .filter(Boolean)
                 .join(' ')
 
+            const isCallbackField = !isAuto && !isFixed && !isSelector && /callback_url|notify_url|webhook_url/i.test(p.name)
             const faked = isAuto || isFixed || isSelector ? null : fakeValue(p.name, p.validation)
 
             return `
@@ -958,7 +976,8 @@ function renderParams() {
                         title="${p.desc || ''}"
                         ${validationAttrs}
                         ${isAuto || isFixed || isSelector ? 'readonly' : ''}>
-                    ${faked !== null ? `<button class="faker-btn" type="button" data-field="${p.name}" data-validation="${escapeHtml(JSON.stringify(p.validation || {}))}" aria-label="Generate sample value for ${escapeHtml(p.label)}">auto</button>` : ''}
+                    ${faked !== null ? `<button class="faker-btn" type="button" data-field="${p.name}" data-validation="${escapeHtml(JSON.stringify(p.validation || {}))}" title="Generate sample value" aria-label="Generate sample value for ${escapeHtml(p.label)}">auto</button>` : ''}
+                    ${isCallbackField ? `<button class="faker-btn use-inbox-btn" type="button" data-inbox-field="${p.name}" title="Fill with this app's Callback Inbox URL (/cb)">Use Inbox</button>` : ''}
                 </div>
                 ${v.message ? `<span class="param-hint">${v.message}</span>` : ''}
             </div>
@@ -978,7 +997,7 @@ function renderParams() {
         input.addEventListener('input', () => validateInput(input))
     })
 
-    form.querySelectorAll('.faker-btn').forEach((btn) => {
+    form.querySelectorAll('.faker-btn[data-field]').forEach((btn) => {
         btn.onclick = () => {
             const input = form.querySelector(`input[name="${CSS.escape(btn.dataset.field)}"]`)
             if (!input) return
@@ -990,6 +1009,17 @@ function renderParams() {
             if (val === null) return
             input.value = val
             validateInput(input)
+        }
+    })
+
+    form.querySelectorAll('.use-inbox-btn').forEach((btn) => {
+        btn.onclick = () => {
+            const input = form.querySelector(`input[name="${CSS.escape(btn.dataset.inboxField)}"]`)
+            if (!input) return
+            const url = typeof callbackUrl === 'function' ? callbackUrl() : location.origin + '/cb'
+            input.value = url
+            validateInput(input)
+            toast('Callback URL set to Inbox (/cb)', 'success')
         }
     })
 
@@ -1315,20 +1345,27 @@ function responseTabs(tabs) {
         )
         .join('')
     const panes = tabs
-        .map(
-            (t, i) => `
+        .map((t, i) => {
+            const hasHead = Boolean(t.meta || !t.block || t.copyText)
+            const headHtml = hasHead
+                ? `<div class="resp-pane-head">
+                    ${t.meta ? `<span class="resp-pane-meta">${escapeHtml(t.meta)}</span>` : '<span></span>'}
+                    <div class="resp-pane-tools">
+                        ${!t.block ? `<input type="search" class="resp-search-input" placeholder="Filter JSON..." aria-label="Filter ${escapeHtml(t.label)}" /><span class="resp-search-count"></span>` : ''}
+                        ${t.copyText ? `<button class="copy-btn resp-copy" type="button" data-copy="${escapeHtml(t.copyText)}">Copy</button>` : ''}
+                    </div>
+                </div>`
+                : ''
+            return `
             <div class="resp-pane${i === 0 ? ' active' : ''}">
-                <div class="resp-pane-head">
-                    ${t.meta ? `<span class="resp-pane-meta">${escapeHtml(t.meta)}</span>` : ''}
-                    ${t.copyText ? `<button class="copy-btn resp-copy" type="button" data-copy="${escapeHtml(t.copyText)}">Copy</button>` : ''}
-                </div>
+                ${headHtml}
                 ${
                     t.block
                         ? `<div class="resp-pane-body mono">${t.html}</div>`
                         : `<pre class="${t.preClass || ''}">${t.html}</pre>`
                 }
             </div>`
-        )
+        })
         .join('')
     return `<div class="resp-tabs">
         <div class="resp-tabbar">${items}</div>
@@ -1347,6 +1384,40 @@ function wireResponseTabs(area) {
         area.querySelectorAll('.resp-pane').forEach((p, i) =>
             p.classList.toggle('active', i === idx)
         )
+    })
+
+    // Wire live JSON line search inside each non-block pane
+    area.querySelectorAll('.resp-pane').forEach((pane) => {
+        const input = pane.querySelector('.resp-search-input')
+        const countEl = pane.querySelector('.resp-search-count')
+        const pre = pane.querySelector('pre')
+        if (!input || !pre) return
+        const fullHtml = pre.innerHTML
+        const fullText = pre.textContent || ''
+        const lines = fullText.split('\n')
+
+        input.addEventListener('input', () => {
+            const q = input.value.trim()
+            if (!q) {
+                pre.innerHTML = fullHtml
+                if (countEl) countEl.textContent = ''
+                return
+            }
+            const lowQ = q.toLowerCase()
+            const matched = []
+            for (const line of lines) {
+                if (line.toLowerCase().includes(lowQ)) matched.push(line)
+            }
+            if (countEl) countEl.textContent = matched.length ? `${matched.length} lines` : '0'
+            if (!matched.length) {
+                pre.innerHTML = `<span class="resp-search-empty">No lines matching "${escapeHtml(q)}"</span>`
+                return
+            }
+            const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')
+            pre.innerHTML = matched
+                .map((l) => escapeHtml(l).replace(re, (m) => `<mark class="resp-mark">${m}</mark>`))
+                .join('\n')
+        })
     })
 }
 

@@ -195,6 +195,7 @@
                             <h2 id="customHeading">Custom Request</h2>
                             <div class="section-head-actions">
                                 <button id="importCurlBtn" class="btn btn-ghost btn-sm" type="button">Import cURL</button>
+                                <button id="exportCustomCurlBtn" class="btn btn-ghost btn-sm" type="button">Export cURL</button>
                                 <button id="customClearBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
                             </div>
                         </div>
@@ -244,7 +245,10 @@
                         </div>
 
                         <div id="customPaneBody" class="sub-pane active" role="tabpanel">
-                            <label class="custom-label" for="customBodyType">Body Type</label>
+                            <div class="custom-label-row">
+                                <label class="custom-label" for="customBodyType">Body Type</label>
+                                <button type="button" id="formatCustomJsonBtn" class="copy-btn">Format JSON</button>
+                            </div>
                             <select id="customBodyType" class="full-width">
                                 <option value="none">none</option>
                                 <option value="json">JSON (application/json)</option>

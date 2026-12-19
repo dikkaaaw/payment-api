@@ -987,6 +987,58 @@ document.getElementById('savedRequestSelect').onchange = (e) => {
 document.getElementById('saveRequestBtn').onclick = saveCustomRequest
 document.getElementById('deleteRequestBtn').onclick = deleteCustomRequest
 
+function formatCustomJson() {
+    const ta = document.getElementById('customBody')
+    if (!ta) return
+    const raw = ta.value.trim()
+    if (!raw) {
+        toast('Body is empty', 'info')
+        return
+    }
+    try {
+        const parsed = JSON.parse(raw)
+        ta.value = JSON.stringify(parsed, null, 2)
+        const bt = document.getElementById('customBodyType')
+        if (bt && bt.value === 'none') bt.value = 'json'
+        saveCustomDraft()
+        toast('JSON formatted', 'success')
+    } catch (e) {
+        toast('Invalid JSON: ' + e.message, 'error')
+    }
+}
+
+function exportCustomCurl() {
+    const method = (document.getElementById('customMethod')?.value || 'GET').toUpperCase()
+    const rawUrl = (document.getElementById('customUrl')?.value || '').trim()
+    if (!rawUrl) {
+        toast('Enter a URL first', 'error')
+        return
+    }
+    const headers = collectKv(document.getElementById('customHeaders'))
+    const query = collectKv(document.getElementById('customQuery'))
+    const bodyType = document.getElementById('customBodyType')?.value || 'none'
+    const body = document.getElementById('customBody')?.value || ''
+
+    let finalUrl = rawUrl
+    const qs = new URLSearchParams(query).toString()
+    if (qs) finalUrl += (finalUrl.includes('?') ? '&' : '?') + qs
+
+    const sq = (s) => String(s).replace(/'/g, "'\\''")
+    let cmd = `curl -X ${method} '${sq(finalUrl)}'`
+    Object.entries(headers).forEach(([k, v]) => {
+        cmd += ` \\\n  -H '${sq(`${k}: ${v}`)}'`
+    })
+    if (bodyType !== 'none' && body.trim() && method !== 'GET') {
+        cmd += ` \\\n  -d '${sq(body)}'`
+    }
+
+    document.getElementById('curlOutput').textContent = cmd
+    document.getElementById('curlModal').classList.remove('hidden')
+}
+
+document.getElementById('formatCustomJsonBtn')?.addEventListener('click', formatCustomJson)
+document.getElementById('exportCustomCurlBtn')?.addEventListener('click', exportCustomCurl)
+
 document.getElementById('importCurlBtn').onclick = openCurlImport
 document.getElementById('confirmCurlImportBtn').onclick = doCurlImport
 document.getElementById('cancelCurlImportBtn').onclick = () =>
