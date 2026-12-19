@@ -1163,9 +1163,14 @@ textarea {
     color: var(--text-sub);
 }
 
-.mini-field input {
+.mini-field input,
+.mini-field select {
     height: 34px;
     font-size: 0.8125rem;
+}
+
+.mini-field-full {
+    grid-column: 1 / -1;
 }
 
 /* Desktop independent pane scroll (real IDE / API client ergonomics) */

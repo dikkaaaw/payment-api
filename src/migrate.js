@@ -13,6 +13,15 @@ async function migrate() {
     console.log('Starting migration (non-destructive)...');
     console.log('Merchants and request history are preserved.');
 
+    // Ensure merchants.currency column exists (idempotent for MySQL & SQLite).
+    if (db.driver === 'mysql') {
+        const [cols] = await db.query("SHOW COLUMNS FROM merchants LIKE 'currency'");
+        if (!cols.length) {
+            await db.query('ALTER TABLE merchants ADD COLUMN currency varchar(20) DEFAULT NULL AFTER merchant_code');
+            console.log('Added merchants.currency column.');
+        }
+    }
+
     // Ensure integration_prds exists (idempotent).
     await db.query(
         `CREATE TABLE IF NOT EXISTS integration_prds (

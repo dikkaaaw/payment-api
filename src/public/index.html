@@ -147,6 +147,12 @@
                                     <input type="text" id="merchantName" placeholder="Merchant display name" />
                                 </div>
                                 <div class="mini-field">
+                                    <label for="merchantCurrency">Currency</label>
+                                    <select id="merchantCurrency">
+                                        <option value="">All currencies</option>
+                                    </select>
+                                </div>
+                                <div class="mini-field">
                                     <label for="merchantCode">Merchant Code</label>
                                     <input type="text" id="merchantCode" class="mono-input" placeholder="Merchant code" />
                                 </div>
@@ -154,7 +160,7 @@
                                     <label for="merchantApiKey">API Key</label>
                                     <input type="text" id="merchantApiKey" class="mono-input" placeholder="API key" />
                                 </div>
-                                <div class="mini-field">
+                                <div class="mini-field mini-field-full">
                                     <label for="merchantSecretKey">Secret Key</label>
                                     <div class="secret-input-wrap">
                                         <input type="password" id="merchantSecretKey" class="mono-input" autocomplete="off" placeholder="Secret key" />

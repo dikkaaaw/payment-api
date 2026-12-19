@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS `merchants` (
   `api_key` text NOT NULL,
   `secret_key` text NOT NULL,
   `merchant_code` varchar(100) NOT NULL,
+  `currency` varchar(20) DEFAULT NULL,
   `is_active` tinyint(1) DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

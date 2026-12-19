@@ -549,6 +549,7 @@ async function saveCredentials(projectId, creds) {
         api_key: creds.api_key,
         secret_key: creds.secret_key,
         merchant_code: creds.merchant_code,
+        currency: creds.currency || null,
     })
 }
 
@@ -556,11 +557,18 @@ async function deleteCredentials(projectId, credId) {
     await API.delete(`/api/merchants/${projectId}/${credId}`)
 }
 
-function getActiveMerchant(projectId) {
+function getActiveMerchant(projectId, currency = null) {
+    if (currency) {
+        const perCur = localStorage.getItem(`apiClient_activeMerchant_${projectId}_${currency}`)
+        if (perCur) return perCur
+    }
     return localStorage.getItem(`apiClient_activeMerchant_${projectId}`)
 }
 
-function setActiveMerchant(projectId, merchantId) {
+function setActiveMerchant(projectId, merchantId, currency = null) {
+    if (currency) {
+        localStorage.setItem(`apiClient_activeMerchant_${projectId}_${currency}`, merchantId)
+    }
     localStorage.setItem(`apiClient_activeMerchant_${projectId}`, merchantId)
 }
 
@@ -615,34 +623,74 @@ async function selectProject(projectId) {
     checkServerStatus()
 }
 
-async function renderMerchants() {
-    const creds = await getCredentials(currentProject.id)
+function populateMerchantCurrencyOptions() {
+    const sel = document.getElementById('merchantCurrency')
+    if (!sel) return
+    const prev = sel.value
+    const fromCfg = Object.keys(currentConfig?.currencyConfig || {})
+    const fromDocs = Array.isArray(currentConfig?.docs?.currencies) ? currentConfig.docs.currencies : []
+    const all = [...new Set([...fromCfg, ...fromDocs].map((c) => String(c).toUpperCase()))]
+
+    sel.innerHTML =
+        '<option value="">All currencies</option>' +
+        all.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')
+
+    if (prev && all.includes(prev)) sel.value = prev
+}
+
+function formatMerchantLabel(c) {
+    const cur = String(c.currency || '').trim().toUpperCase()
+    if (!cur) return c.name
+    if (String(c.name || '').toUpperCase().includes(cur)) return c.name
+    return `${c.name} (${cur})`
+}
+
+function applyMerchantFilter() {
     const sel = document.getElementById('merchantSelect')
+    if (!sel) return
 
-    sel.innerHTML = creds.map((c) => `<option value="${c.id}">${c.name}</option>`).join('')
+    const activeCur = selectedCurrency ? String(selectedCurrency).toUpperCase() : null
+    const filtered = activeCur
+        ? merchantsCache.filter((c) => !c.currency || String(c.currency).toUpperCase() === activeCur)
+        : merchantsCache
 
-    const active = getActiveMerchant(currentProject.id)
-    if (active && creds.find((c) => c.id === active)) {
+    if (!filtered.length) {
+        sel.innerHTML = `<option value="">${
+            activeCur ? `No merchant for ${escapeHtml(activeCur)}` : 'No merchants (+ New)'
+        }</option>`
+        sel.value = ''
+        clearMerchantForm(activeCur || '')
+        sel.onchange = null
+        return
+    }
+
+    sel.innerHTML = filtered
+        .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(formatMerchantLabel(c))}</option>`)
+        .join('')
+
+    const active = getActiveMerchant(currentProject.id, activeCur)
+    if (active && filtered.some((c) => c.id === active)) {
         sel.value = active
+    } else {
+        sel.value = filtered[0].id
     }
 
-    if (creds.length > 0 && !sel.value) {
-        sel.value = creds[0].id
-        loadMerchantForm(creds[0])
-    } else if (creds.length === 0) {
-        clearMerchantForm()
-    } else {
-        const c = creds.find((c) => c.id === sel.value)
-        if (c) loadMerchantForm(c)
-    }
+    const picked = filtered.find((c) => c.id === sel.value) || filtered[0]
+    if (picked) loadMerchantForm(picked)
 
     sel.onchange = () => {
-        const c = creds.find((c) => c.id === sel.value)
+        const c = filtered.find((m) => m.id === sel.value)
         if (c) {
             loadMerchantForm(c)
-            setActiveMerchant(currentProject.id, sel.value)
+            setActiveMerchant(currentProject.id, sel.value, activeCur)
         }
     }
+}
+
+async function renderMerchants() {
+    populateMerchantCurrencyOptions()
+    await getCredentials(currentProject.id)
+    applyMerchantFilter()
 }
 
 function syncMerchantCodeBadge(code) {
@@ -666,15 +714,25 @@ function loadMerchantForm(cred) {
     document.getElementById('merchantApiKey').value = cred.api_key || ''
     document.getElementById('merchantSecretKey').value = cred.secret_key || ''
     document.getElementById('merchantCode').value = cred.merchant_code || ''
+    const curSel = document.getElementById('merchantCurrency')
+    if (curSel) {
+        const val = String(cred.currency || '').toUpperCase()
+        if (val && !Array.from(curSel.options).some((o) => o.value === val)) {
+            curSel.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(val)}">${escapeHtml(val)}</option>`)
+        }
+        curSel.value = val
+    }
     syncMerchantCodeBadge(cred.merchant_code || '')
 }
 
-function clearMerchantForm() {
+function clearMerchantForm(defaultCurrency = '') {
     currentMerchantId = null
     document.getElementById('merchantName').value = ''
     document.getElementById('merchantApiKey').value = ''
     document.getElementById('merchantSecretKey').value = ''
     document.getElementById('merchantCode').value = ''
+    const curSel = document.getElementById('merchantCurrency')
+    if (curSel) curSel.value = defaultCurrency || ''
     syncMerchantCodeBadge('')
 }
 
@@ -747,12 +805,14 @@ function renderCurrencySelector() {
             localStorage.setItem(`apiClient_activeCurrency_${currentProject.id}`, selectedCurrency)
             const notes = currentConfig.currencyConfig[selectedCurrency]?.notes || ''
             document.getElementById('currencyNotes').textContent = notes
+            applyMerchantFilter()
             renderParams()
         }
     } else {
         container.innerHTML = ''
         selectedCurrency = null
     }
+    applyMerchantFilter()
 }
 
 function getCurrencyParams() {
@@ -781,7 +841,9 @@ function getCurrencyParams() {
         if (name === 'email') placeholder = 'test@mail.com'
         else if (name.includes('phone') && selectedCurrency === 'PKR') placeholder = '03123456789'
         else if (name.includes('phone') && selectedCurrency === 'IDR') placeholder = '08123456789'
+        else if (name.includes('phone') && selectedCurrency === 'BDT') placeholder = '01234567890'
         else if (/callback_url|notify_url|webhook_url/i.test(name)) placeholder = 'https://witty-storm-37.webhook.cool'
+        else if (/^return_url$/i.test(name)) placeholder = 'https://www.google.com/'
 
         return {
             name,
@@ -824,6 +886,7 @@ function fakeValue(name, validation = {}) {
     if (n.includes('phone')) {
         if (selectedCurrency === 'PKR') return '03123456789'
         if (selectedCurrency === 'IDR') return '08123456789'
+        if (selectedCurrency === 'BDT') return '01234567890'
         return fakeByPattern(validation.pattern)
     }
     if (n === 'bank_account_number') return fakeDigits(10 + Math.floor(Math.random() * 5))
@@ -940,8 +1003,12 @@ function renderParams() {
                 value = '03123456789'
             } else if ((p.name === 'phone' || p.name === 'phone_number') && selectedCurrency === 'IDR') {
                 value = '08123456789'
+            } else if ((p.name === 'phone' || p.name === 'phone_number') && selectedCurrency === 'BDT') {
+                value = '01234567890'
             } else if (/callback_url|notify_url|webhook_url/i.test(p.name)) {
                 value = 'https://witty-storm-37.webhook.cool'
+            } else if (/^return_url$/i.test(p.name)) {
+                value = 'https://www.google.com/'
             }
 
             const className = [
@@ -1187,7 +1254,12 @@ function getActiveCreds() {
 async function sendRequest() {
     const creds = getActiveCreds()
     if (!creds) {
-        toast('Please add and select a merchant first', 'error')
+        toast(
+            selectedCurrency
+                ? `No merchant configured for ${selectedCurrency}. Click + New to add one.`
+                : 'Please add and select a merchant first',
+            'error'
+        )
         return
     }
 
@@ -2000,7 +2072,7 @@ document.getElementById('addMerchantBtn').onclick = () => {
             toggle.textContent = 'Done'
         }
     }
-    clearMerchantForm()
+    clearMerchantForm(selectedCurrency || '')
     document.getElementById('merchantName').focus()
 }
 
@@ -2009,6 +2081,7 @@ document.getElementById('saveMerchantBtn').onclick = async () => {
     const api_key = document.getElementById('merchantApiKey').value.trim()
     const secret_key = document.getElementById('merchantSecretKey').value.trim()
     const merchant_code = document.getElementById('merchantCode').value.trim()
+    const currency = (document.getElementById('merchantCurrency')?.value || '').trim().toUpperCase() || null
 
     if (!name || !api_key || !secret_key || !merchant_code) {
         toast('Please fill all fields', 'error')
@@ -2016,11 +2089,12 @@ document.getElementById('saveMerchantBtn').onclick = async () => {
     }
 
     const id = currentMerchantId || `merchant-${Date.now()}`
-    const creds = { id, name, api_key, secret_key, merchant_code }
+    const creds = { id, name, api_key, secret_key, merchant_code, currency }
 
     await saveCredentials(currentProject.id, creds)
-    setActiveMerchant(currentProject.id, id)
+    setActiveMerchant(currentProject.id, id, currency || selectedCurrency)
     await renderMerchants()
+    toast('Merchant credentials saved', 'success')
 }
 
 document.getElementById('deleteMerchantBtn').onclick = async () => {

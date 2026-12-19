@@ -48,6 +48,7 @@ if (DRIVER === 'sqlite') {
             api_key TEXT NOT NULL,
             secret_key TEXT NOT NULL,
             merchant_code TEXT NOT NULL,
+            currency TEXT DEFAULT NULL,
             is_active INTEGER DEFAULT 1,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP,
             updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
@@ -196,6 +197,12 @@ if (DRIVER === 'sqlite') {
         );
         CREATE INDEX IF NOT EXISTS idx_cb_received ON callback_events(received_at);
     `);
+
+    // Idempotent column migrations for existing SQLite databases
+    const merchantCols = sqlite.prepare('PRAGMA table_info(merchants)').all();
+    if (!merchantCols.some((c) => c.name === 'currency')) {
+        sqlite.exec('ALTER TABLE merchants ADD COLUMN currency TEXT DEFAULT NULL;');
+    }
 
     const CONFLICT_TARGETS = {
         projects: '(id)',
