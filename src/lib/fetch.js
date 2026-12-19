@@ -1,10 +1,15 @@
 const https = require('https');
 const http = require('http');
-const { URL } = require('url');
+const { assertSafeUrl } = require('./security');
 
-function fetchUrl(url, options = {}, _redirectsLeft = 5) {
+async function fetchUrl(url, options = {}, _redirectsLeft = 5) {
+    if (_redirectsLeft < 0) {
+        throw new Error('Too many redirects');
+    }
+
+    const parsed = options.allowPrivate ? new URL(url) : await assertSafeUrl(url);
+
     return new Promise((resolve, reject) => {
-        const parsed = new URL(url);
         const isHttps = parsed.protocol === 'https:';
         const lib = isHttps ? https : http;
 
@@ -15,7 +20,7 @@ function fetchUrl(url, options = {}, _redirectsLeft = 5) {
             method: options.method || 'GET',
             headers: options.headers || {},
             rejectUnauthorized: false,
-            timeout: options.timeout || 15000
+            timeout: options.timeout || 15000,
         };
 
         const req = lib.request(reqOptions, (res) => {
@@ -26,7 +31,7 @@ function fetchUrl(url, options = {}, _redirectsLeft = 5) {
             if (options.followRedirect && status >= 300 && status < 400 && res.headers.location) {
                 res.resume(); // drain
                 const next = new URL(res.headers.location, url).toString();
-                return resolve(fetchUrl(next, options, _redirectsLeft - 1));
+                return fetchUrl(next, options, _redirectsLeft - 1).then(resolve, reject);
             }
 
             let body = '';
@@ -42,7 +47,7 @@ function fetchUrl(url, options = {}, _redirectsLeft = 5) {
                     status,
                     text: body,
                     headers: res.headers,
-                    json: () => Promise.resolve(jsonBody)
+                    json: () => Promise.resolve(jsonBody),
                 });
             });
         });

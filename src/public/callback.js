@@ -10,10 +10,14 @@ function callbackUrl() {
 async function loadCallbacks() {
     try {
         callbackEvents = (await API.get('/api/callbacks?limit=50')) || []
+        renderCallbacks()
     } catch (e) {
         callbackEvents = []
+        const list = document.getElementById('callbackList')
+        if (list) {
+            list.innerHTML = '<div class="history-empty"><strong>Failed to load callbacks</strong>Verify that the local server is running and refresh.</div>'
+        }
     }
-    renderCallbacks()
 }
 
 function renderCallbacks() {
@@ -21,7 +25,7 @@ function renderCallbacks() {
     if (!list) return
 
     if (!callbackEvents.length) {
-        list.innerHTML = '<div class="history-empty">No callbacks yet</div>'
+        list.innerHTML = '<div class="history-empty"><strong>No callbacks received yet</strong>Copy the receiver URL above and point your provider webhook to it.</div>'
         return
     }
 

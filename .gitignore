@@ -6,6 +6,15 @@ node_modules/
 .env.*
 !.env.example
 
+# SQLite local database files
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Audit scratch folder
+anti-slop/
+
 # Private/local provider configs (keep generic playground & example)
 src/config/*.json
 !src/config/custom.json

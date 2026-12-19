@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const configDir = path.join(__dirname, '..', 'config');
+const ENABLED = process.env.ENABLE_SERVER_CONTROL !== 'false';
 let serverProcess = null;
 
 function checkPort(port) {
@@ -21,11 +22,17 @@ function checkPort(port) {
 }
 
 router.get('/status', async (req, res) => {
+    if (!ENABLED) {
+        return res.json({ port: 8001, running: false, pid: null, disabled: true });
+    }
     const inUse = await checkPort(8001);
     res.json({ port: 8001, running: inUse, pid: serverProcess ? serverProcess.pid : null });
 });
 
 router.post('/start/:project', async (req, res) => {
+    if (!ENABLED) {
+        return res.status(403).json({ error: 'Local server control is disabled in this environment' });
+    }
     try {
         const project = String(req.params.project || '');
         if (!/^[a-zA-Z0-9_-]+$/.test(project)) {
@@ -85,6 +92,9 @@ router.post('/start/:project', async (req, res) => {
 });
 
 router.post('/stop', (req, res) => {
+    if (!ENABLED) {
+        return res.status(403).json({ error: 'Local server control is disabled in this environment' });
+    }
     if (serverProcess) {
         serverProcess.kill();
         serverProcess = null;

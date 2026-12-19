@@ -58,21 +58,25 @@ function setupModeSwitch() {
         if (apiMode === 'remote') {
             localBtn.classList.remove('active')
             remoteBtn.classList.add('active')
+            localBtn.setAttribute('aria-pressed', 'false')
+            remoteBtn.setAttribute('aria-pressed', 'true')
             remoteInput.classList.remove('hidden')
             remoteInput.value = remoteUrl
             serverControls.style.opacity = '0.4'
             serverControls.style.pointerEvents = 'none'
             if (hint) {
-                hint.innerHTML = `Request dikirim ke <b>${escapeHtml(remoteUrl || 'server remote (isi URL dulu)')}</b> — pastikan URL-nya benar.`
+                hint.innerHTML = `Target: <b>${escapeHtml(remoteUrl || 'remote server (enter URL first)')}</b>. Verify host before sending.`
             }
             topBar?.classList.add('mode-remote')
         } else {
             remoteBtn.classList.remove('active')
             localBtn.classList.add('active')
+            remoteBtn.setAttribute('aria-pressed', 'false')
+            localBtn.setAttribute('aria-pressed', 'true')
             remoteInput.classList.add('hidden')
             serverControls.style.opacity = ''
             serverControls.style.pointerEvents = ''
-            if (hint) hint.innerHTML = 'Request dikirim ke <b>server lokal</b> (Start/Stop di kanan).'
+            if (hint) hint.innerHTML = 'Target: <b>local server</b> (Start/Stop on the right).'
             topBar?.classList.remove('mode-remote')
         }
     }
@@ -142,25 +146,35 @@ async function saveHistory(entry) {
 
 async function renderHistory() {
     const area = document.getElementById('historyArea')
-    const history = await loadHistory(getHistoryFilters())
+    let history = []
+    try {
+        history = await loadHistory(getHistoryFilters())
+    } catch (e) {
+        area.innerHTML = '<div class="history-empty"><strong>Failed to load history</strong>Check that the local server and database are running, then retry.</div>'
+        return
+    }
 
     const countBadge = document.getElementById('historyCount')
-    if (countBadge) countBadge.textContent = history.length ? `${history.length} request` : ''
+    if (countBadge) countBadge.textContent = history.length ? `${history.length}` : ''
 
     if (!history.length) {
-        area.innerHTML = '<div class="history-empty">No history yet</div>'
+        const filters = getHistoryFilters()
+        const isFiltered = !!(filters.q || filters.status || filters.endpoint)
+        area.innerHTML = isFiltered
+            ? '<div class="history-empty"><strong>No matching requests</strong>Adjust or clear the search and filter fields above.</div>'
+            : '<div class="history-empty"><strong>No request history yet</strong>Send a request from the left panel and its request/response log will appear here.</div>'
         return
     }
 
     area.innerHTML = history
         .map(
             (h) => `
-        <div class="history-item" data-id="${escapeHtml(h.uuid)}" onclick="showHistoryDetail('${escapeHtml(h.uuid)}')">
-            <span>${escapeHtml(h.endpoint_name)} - ${escapeHtml(h.project_id)}</span>
+        <button type="button" class="history-item" data-id="${escapeHtml(h.uuid)}" onclick="showHistoryDetail('${escapeHtml(h.uuid)}')">
+            <span>${escapeHtml(h.endpoint_name)} (${escapeHtml(h.project_id)})</span>
             <span class="history-time">${new Date(h.created_at).toLocaleTimeString()}</span>
             ${h.duration_ms ? `<span class="duration-badge">${formatDuration(h.duration_ms)}</span>` : ''}
             <span class="status ${h.success ? 'success' : 'error'}">${h.success ? 'OK' : 'ERR'}</span>
-        </div>
+        </button>
     `
         )
         .join('')
@@ -174,7 +188,7 @@ async function showHistoryDetail(uuid) {
     const title = document.getElementById('historyModalTitle')
     const body = document.getElementById('historyModalBody')
 
-    title.textContent = `${h.endpoint_name} — ${h.project_id}`
+    title.textContent = `${h.endpoint_name} (${h.project_id})`
 
     const parseJson = (val) => {
         if (!val) return null
@@ -565,14 +579,22 @@ function getCurrencyParams() {
     if (!config) return { required: [], optional: [] }
 
     const fieldValidation = config.validation || {}
-    const build = (name, isRequired) => ({
-        name,
-        label: name.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()),
-        type: 'string',
-        desc: `${isRequired ? 'Required' : 'Optional'} for ${selectedCurrency}`,
-        required: isRequired,
-        ...(fieldValidation[name] ? { validation: fieldValidation[name] } : {}),
-    })
+    const build = (name, isRequired) => {
+        let placeholder = ''
+        if (name === 'email') placeholder = 'test@mail.com'
+        else if (name.includes('phone') && selectedCurrency === 'PKR') placeholder = '03123456789'
+        else if (name.includes('phone') && selectedCurrency === 'IDR') placeholder = '08123456789'
+
+        return {
+            name,
+            label: name.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()),
+            type: 'string',
+            desc: `${isRequired ? 'Required' : 'Optional'} for ${selectedCurrency}`,
+            required: isRequired,
+            ...(placeholder ? { placeholder } : {}),
+            ...(fieldValidation[name] ? { validation: fieldValidation[name] } : {}),
+        }
+    }
 
     return {
         required: config.required.map((name) => build(name, true)),
@@ -601,10 +623,14 @@ function fakeByPattern(pattern) {
 
 function fakeValue(name, validation = {}) {
     const n = (name || '').toLowerCase()
-    if (n.includes('phone')) return fakeByPattern(validation.pattern)
+    if (n.includes('phone')) {
+        if (selectedCurrency === 'PKR') return '03123456789'
+        if (selectedCurrency === 'IDR') return '08123456789'
+        return fakeByPattern(validation.pattern)
+    }
     if (n === 'bank_account_number') return fakeDigits(10 + Math.floor(Math.random() * 5))
     if (n === 'account_name') return 'JOHN DOE ' + fakeDigits(2)
-    if (n.includes('email')) return 'test' + fakeDigits(4) + '@example.com'
+    if (n.includes('email')) return 'test@mail.com'
     if (n.includes('timestamp')) return String(Math.floor(Date.now() / 1000))
     return null
 }
@@ -710,6 +736,12 @@ function renderParams() {
                 }
             } else if (isSelector && p.name === 'currency_code') {
                 value = selectedCurrency || ''
+            } else if (p.name === 'email') {
+                value = 'test@mail.com'
+            } else if ((p.name === 'phone' || p.name === 'phone_number') && selectedCurrency === 'PKR') {
+                value = '03123456789'
+            } else if ((p.name === 'phone' || p.name === 'phone_number') && selectedCurrency === 'IDR') {
+                value = '08123456789'
             }
 
             const className = [
@@ -746,7 +778,7 @@ function renderParams() {
                         title="${p.desc || ''}"
                         ${validationAttrs}
                         ${isAuto || isFixed || isSelector ? 'readonly' : ''}>
-                    ${faked !== null ? `<button class="faker-btn" type="button" data-field="${p.name}" data-validation="${escapeHtml(JSON.stringify(p.validation || {}))}" data-tip="Isi nilai acak valid" title="Isi nilai acak valid">auto</button>` : ''}
+                    ${faked !== null ? `<button class="faker-btn" type="button" data-field="${p.name}" data-validation="${escapeHtml(JSON.stringify(p.validation || {}))}" aria-label="Generate sample value for ${escapeHtml(p.label)}">auto</button>` : ''}
                 </div>
                 ${v.message ? `<span class="param-hint">${v.message}</span>` : ''}
             </div>
@@ -785,7 +817,7 @@ function renderParams() {
     if (form.querySelector('.faker-btn') && !form.querySelector('.auto-hint')) {
         form.insertAdjacentHTML(
             'afterbegin',
-            '<div class="auto-hint"><span class="mini-pill">auto</span> field yang punya tombol ini bisa diisi otomatis &mdash; hover buat lihat.</div>'
+            '<div class="auto-hint"><span class="mini-pill">auto</span> Tap auto on supported fields to generate a valid sample value.</div>'
         )
     }
 
@@ -895,7 +927,7 @@ function validateResponseFields(result) {
     if (summary) {
         const ok = currentExpectedFields.length - missing.length
         summary.textContent = missing.length
-            ? `${ok}/${currentExpectedFields.length} matched — missing: ${missing.join(', ')}`
+            ? `${ok}/${currentExpectedFields.length} matched (missing: ${missing.join(', ')})`
             : `${ok}/${currentExpectedFields.length} matched`
         summary.classList.toggle('bad', missing.length > 0)
     }
@@ -1208,27 +1240,27 @@ function errorAssist(result) {
 
     if (!result.success || status === 0 || /timeout/i.test(low)) {
         msgs.push(
-            'Request failed/timeout — check connectivity to the core API. Make sure the Remote URL uses the registered merchant domain from config (e.g. api.sandbox.example.com).'
+            'Request failed or timed out. Check connectivity to the core API and ensure the Remote URL uses the registered merchant domain (e.g. api.sandbox.example.com).'
         )
     } else if (status === 401) {
         msgs.push(
-            '401 — authentication rejected. Check api_key / secret_key / merchant_code. Ensure the Host matches the merchant domain registered in config (use the Remote URL override if needed).'
+            '401: authentication rejected. Check api_key, secret_key, and merchant_code. Ensure the Host matches the registered merchant domain (use the Remote URL override if needed).'
         )
     } else if (status === 422) {
         msgs.push(
-            '422 — validation rejected by server. Common causes: currency_code must be UPPERCASE (PKR, not pkr), a required field is empty, or bank_code is not listed by the bank-list endpoint.'
+            '422: validation rejected by server. Common causes: currency_code must be UPPERCASE (PKR, not pkr), a required field is empty, or bank_code is not listed by the bank-list endpoint.'
         )
     } else if (status === 404) {
         msgs.push(
-            '404 — endpoint path not found. Check the endpoint path for this project/branch, or a missing/wrong base_url.'
+            '404: endpoint path not found. Check the endpoint path for this project/branch, or a missing/wrong base_url.'
         )
     } else if (status === 429) {
         msgs.push(
-            '429 — rate limited. Wait a bit and slow down; check the x-ratelimit-remaining header in the Headers tab.'
+            '429: rate limited. Wait a bit and slow down; check the x-ratelimit-remaining header in the Headers tab.'
         )
     } else if (status >= 500) {
         msgs.push(
-            '5xx — server error (likely an exception). Compare this payload with a previously successful request; check which branch is running.'
+            '5xx: server error (likely an exception). Compare this payload with a previously successful request and verify which branch is running.'
         )
     }
     return msgs
@@ -1384,6 +1416,16 @@ async function checkServerStatus() {
     try {
         const status = await API.get('/api/server/status')
         const badge = document.getElementById('serverStatus')
+        const controls = document.querySelector('.server-controls')
+        if (status.disabled) {
+            if (controls) controls.classList.add('hidden')
+            if (apiMode === 'local') {
+                apiMode = 'remote'
+                document.getElementById('modeRemoteBtn')?.click()
+            }
+            return
+        }
+        if (controls) controls.classList.remove('hidden')
         if (status.running) {
             badge.textContent = `Running (${status.pid || '?'})`
             badge.className = 'status-badge status-running'
@@ -1442,10 +1484,10 @@ function showBranchModal() {
     list.innerHTML = Object.entries(branches)
         .map(
             ([type, name]) => `
-        <div class="branch-option ${type === 'prod' ? 'prod' : ''}" data-branch="${name}">
-            <span>${name}</span>
-            <span>${type === 'prod' ? 'PROD' : type}</span>
-        </div>
+        <button type="button" class="branch-option ${type === 'prod' ? 'prod' : ''}" data-branch="${escapeHtml(name)}">
+            <span>${escapeHtml(name)}</span>
+            <span>${type === 'prod' ? 'PROD' : escapeHtml(type)}</span>
+        </button>
     `
         )
         .join('')

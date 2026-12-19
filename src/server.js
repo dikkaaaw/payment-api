@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const { mountAuth } = require('./lib/security');
 const projectsRouter = require('./routes/projects');
 const configRouter = require('./routes/config');
 const proxyRouter = require('./routes/proxy');
@@ -19,12 +20,25 @@ const app = express();
 const HOST = process.env.SERVER_HOST || '127.0.0.1';
 const PORT = process.env.SERVER_PORT || 3001;
 
-app.use(cors());
+app.set('trust proxy', 1);
+
+const allowedOrigin = (process.env.ALLOWED_ORIGIN || '').trim();
+app.use(
+    cors(
+        allowedOrigin
+            ? { origin: allowedOrigin.split(',').map((s) => s.trim()), credentials: true }
+            : {}
+    )
+);
 
 // Webhook receiver must see the raw body, so it is mounted before express.json().
 app.use('/cb', express.text({ type: '*/*', limit: '5mb' }), callbackReceiver);
 
 app.use(express.json({ limit: '10mb' }));
+
+// Optional password/token authentication (active when APP_ACCESS_TOKEN is set).
+mountAuth(app, express);
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/api/projects', projectsRouter);

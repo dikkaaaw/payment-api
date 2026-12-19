@@ -66,9 +66,13 @@ function setChips(containerId, values) {
 /* ---------- doc tabs ---------- */
 document.querySelectorAll('.doc-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
-        document.querySelectorAll('.doc-tab').forEach((t) => t.classList.remove('active'));
+        document.querySelectorAll('.doc-tab').forEach((t) => {
+            t.classList.remove('active');
+            t.setAttribute('aria-selected', 'false');
+        });
         document.querySelectorAll('.doc-pane').forEach((p) => p.classList.remove('active'));
         tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
         $(tab.dataset.pane).classList.add('active');
     });
 });
@@ -140,7 +144,7 @@ async function readDocs() {
                 : src.type === 'pdf'
                   ? src.name
                   : 'tempelan text';
-        $('docsPreviewMeta').innerHTML = `Dibaca: <b>${res.text.length.toLocaleString()} karakter</b> — ${esc(from)}`;
+        $('docsPreviewMeta').innerHTML = `Dibaca: <b>${res.text.length.toLocaleString()} karakter</b> (${esc(from)})`;
         toast('Docs provider siap', 'success');
     } catch (e) {
         errBox.textContent = 'Gagal baca docs: ' + e.message;
@@ -256,7 +260,7 @@ async function generate() {
     }
     const body = { project_id: $('fProject').value, meta };
     if (docsDirty) {
-        errBox.textContent = 'Docs berubah sejak terakhir dibaca — klik "Baca Docs" dulu sebelum Generate.';
+        errBox.textContent = 'Docs berubah sejak terakhir dibaca. Klik "Baca Docs" dulu sebelum Generate.';
         errBox.style.display = 'block';
         return;
     }
@@ -342,7 +346,7 @@ async function loadList() {
                 const where = Object.entries(byProject)
                     .map(([k, v]) => `${v} di <b>${esc(k)}</b>`)
                     .join(', ');
-                renderList(`PRD ada di project lain (${where}) — ganti "Project kita" di atas untuk melihatnya.`);
+                renderList(`PRD ada di project lain (${where}). Ganti "Project kita" di atas untuk melihatnya.`);
                 return;
             }
         } catch (e) { /* abaikan */ }
@@ -359,11 +363,11 @@ function renderList(emptyMsg = 'Belum ada PRD untuk project ini.') {
     el.innerHTML = prdList
         .map(
             (r) => `<div class="saved-item ${r.id === currentId ? 'active' : ''}" data-id="${esc(r.id)}">
-                <div>
+                <button type="button" class="saved-item-btn" data-open="${esc(r.id)}">
                     <div class="nm">${esc(r.provider_name || '(tanpa nama)')}</div>
                     <div class="mt">${esc(r.project_name || r.project_id || '')} · ${esc(r.environment || '')} · ${new Date(r.updated_at || r.created_at).toLocaleString('id')}</div>
-                </div>
-                <span class="del" data-del="${esc(r.id)}" title="Hapus">✕</span>
+                </button>
+                <button type="button" class="del" data-del="${esc(r.id)}" title="Hapus" aria-label="Hapus PRD ${esc(r.provider_name || '')}">&times;</button>
             </div>`
         )
         .join('');
@@ -376,7 +380,8 @@ function highlightActive() {
 }
 
 $('savedList').addEventListener('click', async (e) => {
-    const delId = e.target.dataset?.del;
+    const delBtn = e.target.closest('[data-del]');
+    const delId = delBtn?.dataset?.del;
     if (delId) {
         e.stopPropagation();
         const ok = await uiConfirm({
@@ -463,19 +468,19 @@ function fieldTable(fields, kind) {
     if (!meta) return '';
     let table;
     if (kind === 'request') {
-        table = `<table class="prd-tbl"><tr><th>Field</th><th>Tipe</th><th>Req provider</th><th>→ Sisi kita</th><th>Req kita</th><th>Contoh</th></tr>
+        table = `<table class="prd-tbl"><tr><th>Field</th><th>Tipe</th><th>Req provider</th><th>Mapping kita</th><th>Req kita</th><th>Contoh</th></tr>
         ${fields
             .map((f) => {
                 const provReq = f.required ? 'Y' : '-';
                 const localKnown = typeof f.required_local === 'boolean';
-                const localReq = localKnown ? (f.required_local ? 'Y' : '-') : '—';
+                const localReq = localKnown ? (f.required_local ? 'Y' : '-') : '-';
                 const mismatch = localKnown && !!f.required !== !!f.required_local;
                 return `<tr>
                 <td class="mono">${esc(f.name)}</td>
                 <td>${esc(f.type || '')}</td>
                 <td class="${f.required ? 'req-yes' : 'req-no'}">${provReq}</td>
-                <td class="map-to mono">${esc(f.map_to || '') || '—'}</td>
-                <td class="${localKnown ? (f.required_local ? 'req-yes' : 'req-no') : 'req-no'} ${mismatch ? 'req-mismatch' : ''}" ${mismatch ? 'title="Required beda antara provider dan sisi kita"' : ''}>${localReq}${mismatch ? ' ≠' : ''}</td>
+                <td class="map-to mono">${esc(f.map_to || '') || '-'}</td>
+                <td class="${localKnown ? (f.required_local ? 'req-yes' : 'req-no') : 'req-no'} ${mismatch ? 'req-mismatch' : ''}" ${mismatch ? 'title="Required beda antara provider dan sisi kita"' : ''}>${localReq}${mismatch ? ' !=' : ''}</td>
                 <td class="mono">${esc(f.example ?? '')}</td>
             </tr>`;
             })
@@ -550,7 +555,7 @@ function renderPrd(row) {
             ${eps
                 .map(
                     (e, i) =>
-                        `<option value="${i}" ${i === 0 ? 'selected' : ''}>${esc((e.method || 'POST').toUpperCase())} ${esc(e.path || '')}${e.name ? ' — ' + esc(e.name) : ''}</option>`
+                        `<option value="${i}" ${i === 0 ? 'selected' : ''}>${esc((e.method || 'POST').toUpperCase())} ${esc(e.path || '')}${e.name ? ': ' + esc(e.name) : ''}</option>`
                 )
                 .join('')}
             <option value="all">Semua endpoint (${eps.length})</option>
@@ -564,7 +569,7 @@ function renderPrd(row) {
                     <span class="n">${esc(e.name || '')}</span>
                     <span class="grow"></span>
                     <button class="btn btn-ghost btn-curl" data-idx="${i}">Copy cURL</button>
-                    <button class="btn btn-primary btn-test-ep" data-ep="${esc(e.key || i)}">Coba di Playground →</button>
+                    <button class="btn btn-primary btn-test-ep" data-ep="${esc(e.key || i)}">Buka di Playground</button>
                 </div>
                 <div class="ep-body">
                     ${e.description ? `<div class="ep-desc">${esc(e.description)}</div>` : ''}
@@ -760,7 +765,7 @@ async function copyMarkdown() {
     if (!md) return toast('Tidak ada PRD untuk diexport', 'error');
     try {
         await navigator.clipboard.writeText(md);
-        toast('Markdown PRD tersalin — tinggal tempel ke opencode', 'success', 4000);
+        toast('Markdown PRD tersalin. Tinggal tempel ke opencode.', 'success', 4000);
     } catch {
         const ta = document.createElement('textarea');
         ta.value = md;
@@ -854,6 +859,9 @@ $('sqlClose').addEventListener('click', closeSqlModal);
 $('sqlClose2').addEventListener('click', closeSqlModal);
 $('sqlModal').addEventListener('click', (e) => {
     if (e.target === $('sqlModal')) closeSqlModal();
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('sqlModal').style.display === 'flex') closeSqlModal();
 });
 $('sqlCopy').addEventListener('click', () => copyText($('sqlText').value, 'Setup SQL tersalin'));
 $('sqlDl').addEventListener('click', () => {

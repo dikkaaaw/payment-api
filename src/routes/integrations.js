@@ -102,6 +102,7 @@ async function callLLM(system, user, allowRetry = true) {
         body: JSON.stringify(payload),
         timeout: LLM_TIMEOUT,
         followRedirect: false,
+        allowPrivate: true,
     });
     if (res.status >= 400) throw new Error(`LLM HTTP ${res.status}: ${res.text.slice(0, 300)}`);
     const content = extractContent(res.text);
