@@ -1,0 +1,18 @@
+{
+    "id": "custom",
+    "name": "Custom / Playground",
+    "path": "-",
+    "defaultBranch": "-",
+    "baseUrl": "",
+    "branches": {},
+    "docs": {
+        "url": "",
+        "currencies": [],
+        "notes": [
+            "Free-form request builder to test endpoints of new providers without opening Postman.",
+            "Free Method & URL, dynamic Headers + Query Params (add/remove rows), raw Body.",
+            "Pre-request Script (optional) runs in the browser before the request is sent — edit ctx.headers/query/body and build signatures with the crypto helpers."
+        ]
+    },
+    "endpoints": []
+}

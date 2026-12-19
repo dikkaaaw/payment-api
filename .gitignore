@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Private/local provider configs (keep generic playground & example)
+src/config/*.json
+!src/config/custom.json
+!src/config/*.example.json
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

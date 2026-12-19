@@ -1,0 +1,50 @@
+{
+  "id": "sample-provider",
+  "name": "Sample Payment Provider",
+  "path": "/path/to/your/core-api-repo",
+  "branches": {
+    "staging": "staging",
+    "prod": "main"
+  },
+  "defaultBranch": "staging",
+  "baseUrl": "http://127.0.0.1:8001",
+  "docs": {
+    "url": "https://docs.example.com/payment-api",
+    "currencies": ["IDR", "USD"],
+    "notes": [
+      "Copy this file to src/config/<your-provider>.json and run: node src/migrate.js",
+      "Real provider configs in src/config/*.json are gitignored by default"
+    ]
+  },
+  "currencyConfig": {
+    "IDR": {
+      "required": ["bank_code"],
+      "optional": ["callback_url"],
+      "response": ["transaction_code", "qr", "expired_at"],
+      "notes": "Returns QR / payment details"
+    }
+  },
+  "endpoints": [
+    {
+      "id": "deposit-v1",
+      "name": "Deposit V1",
+      "method": "POST",
+      "path": "/api/{merchant_code}/v1/deposit",
+      "hasCurrencyConfig": true,
+      "hasResponseFields": true,
+      "docs": "https://docs.example.com/payment-api/deposit",
+      "baseParams": {
+        "required": [
+          { "name": "merchant_code", "source": "credential", "label": "Merchant Code", "type": "string" },
+          { "name": "merchant_api_key", "source": "credential", "label": "API Key", "type": "string" },
+          { "name": "transaction_code", "auto": "trx-code", "label": "Transaction Code", "type": "string" },
+          { "name": "transaction_timestamp", "auto": "timestamp", "label": "Timestamp", "type": "number" },
+          { "name": "amount", "label": "Amount", "type": "number", "placeholder": "10000" }
+        ],
+        "optional": [
+          { "name": "callback_url", "label": "Callback URL", "type": "string", "placeholder": "https://webhook.site/xxx" }
+        ]
+      }
+    }
+  ]
+}

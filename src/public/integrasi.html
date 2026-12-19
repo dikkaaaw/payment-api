@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Integrasi — PRD Generator</title>
+        <script>
+            (function () {
+                if (localStorage.getItem('apiClient_theme') === 'light') {
+                    document.documentElement.dataset.theme = 'light';
+                }
+            })();
+        </script>
+        <link rel="stylesheet" href="theme.css" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+            rel="stylesheet"
+        />
+    </head>
+    <body>
+        <nav class="app-navbar">
+            <div class="app-navbar-inner">
+                <a href="/" class="brand">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+                        </svg>
+                    </span>
+                    <span class="brand-title">Payment API Client</span>
+                    <span class="version">v1.0</span>
+                </a>
+
+                <div class="app-nav-tabs" role="navigation" aria-label="Workspace navigation">
+                    <a href="/" class="app-nav-link">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+                        API Client
+                    </a>
+                    <a href="/integrasi.html" class="app-nav-link active">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+                        Integrasi · PRD
+                    </a>
+                </div>
+
+                <div class="nav-actions">
+                    <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Toggle theme"></button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container">
+            <div class="page-intro">
+                <div>
+                    <h1>Integrasi — PRD Generator</h1>
+                    <div class="sub">Docs provider + docs kita → PRD terstruktur → test langsung di Playground</div>
+                </div>
+                <button id="newPrdBtn" class="btn btn-secondary btn-sm" type="button">+ PRD Baru</button>
+            </div>
+
+            <div class="main-content two-col-form">
+                <div class="left-panel" id="leftPanel">
+                    <div class="section">
+                        <div class="section-header">
+                            <h2><span class="step-badge">1</span> Metadata Integrasi</h2>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-row">
+                                <div class="field">
+                                    <label for="fProject">Project kita</label>
+                                    <select id="fProject"></select>
+                                </div>
+                                <div class="field">
+                                    <label for="fEnv">Environment</label>
+                                    <select id="fEnv">
+                                        <option value="Production">Production</option>
+                                        <option value="Sandbox">Sandbox</option>
+                                        <option value="Both">Both</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="field">
+                                    <label for="fProvider">Nama provider <span class="req-star">*</span></label>
+                                    <input type="text" id="fProvider" placeholder="Corepay, Vexora, ..." />
+                                </div>
+                                <div class="field">
+                                    <label for="fBaseUrl">Base URL</label>
+                                    <input type="text" id="fBaseUrl" placeholder="https://api.provider.com" />
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label>Currency</label>
+                                <div class="chips" id="fCurrencies"></div>
+                            </div>
+                            <div class="field">
+                                <label>Fitur yang diintegrasikan</label>
+                                <div class="chips" id="fFeatures"></div>
+                            </div>
+                            <div class="field">
+                                <label for="fNotes">Catatan (opsional)</label>
+                                <textarea id="fNotes" placeholder="contact person, deadline, hal aneh di docs, ..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h2><span class="step-badge">2</span> Docs Provider</h2>
+                        <div class="doc-tabs">
+                            <button class="doc-tab active" type="button" data-pane="panePdf">Upload PDF</button>
+                            <button class="doc-tab" type="button" data-pane="paneUrl">Link (multi)</button>
+                            <button class="doc-tab" type="button" data-pane="paneText">Tempel Text</button>
+                        </div>
+
+                        <div class="doc-pane active" id="panePdf">
+                            <input type="file" id="fPdf" accept="application/pdf,.pdf" />
+                        </div>
+
+                        <div class="doc-pane" id="paneUrl">
+                            <div id="urlList"></div>
+                            <button id="addUrlBtn" class="btn btn-ghost btn-sm" type="button" style="margin-top: 4px">+ Tambah URL</button>
+                            <div class="hint">
+                                Google Docs otomatis di-export jadi text. Web docs di-strip jadi text. Boleh
+                                multi-link (halaman deposit, sign, callback).
+                            </div>
+                        </div>
+
+                        <div class="doc-pane" id="paneText">
+                            <div class="field">
+                                <textarea id="fDocsText" style="min-height: 130px" placeholder="Paste isi docs provider di sini..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="btn-row">
+                            <button id="readDocsBtn" class="btn btn-secondary" type="button">Baca Docs</button>
+                        </div>
+                        <div class="preview-box" id="docsPreview" style="display: none"></div>
+                        <div class="preview-meta" id="docsPreviewMeta" style="display: none"></div>
+                        <div class="warn-box" id="docsDirtyWarn" style="display: none">
+                            Docs berubah sejak terakhir dibaca — klik <b>Baca Docs</b> lagi sebelum Generate.
+                        </div>
+                        <div class="error-box" id="docsError" style="display: none"></div>
+
+                        <div class="gen-row">
+                            <button id="generateBtn" class="btn btn-primary" type="button">Generate PRD</button>
+                            <button id="cancelBtn" class="btn btn-ghost" type="button" style="display: none; flex: 0 0 auto">Batal</button>
+                        </div>
+                        <div class="dirty-badge" id="metaDirtyBadge" style="display: none">
+                            ● Metadata sudah diedit — klik Generate/Regenerate biar tersimpan
+                        </div>
+                        <div class="hint" id="genHint">
+                            Generate = docs provider yang udah dibaca + docs kita (dari link docs project) dikirim
+                            ke LLM lokal → PRD JSON. Biasanya 30–90 detik.
+                        </div>
+                        <div class="error-box" id="genError" style="display: none"></div>
+                    </div>
+
+                    <div class="section">
+                        <h2>PRD Tersimpan</h2>
+                        <div id="savedList"><div class="hint">Belum ada PRD.</div></div>
+                    </div>
+                </div>
+
+                <div class="right-panel">
+                    <div class="section response-card" id="prdSection">
+                        <div class="empty-state" id="prdEmpty">
+                            <div class="placeholder-icon" style="margin: 0 auto 12px" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+                            </div>
+                            <b>Belum ada PRD.</b><br />
+                            Isi metadata + docs provider di kiri, lalu klik <b>Generate PRD</b>.<br />
+                            Hasilnya: mapping field provider ↔ kita, formula sign, endpoint, dan tombol
+                            test langsung ke Playground.
+                        </div>
+                        <div id="prdView" style="display: none"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="i-toast" id="iToast"></div>
+
+        <div class="sql-modal" id="sqlModal">
+            <div class="sql-box">
+                <div class="sql-head">
+                    <b>Setup SQL — <span id="sqlTitle"></span></b>
+                    <span class="sql-sub">Data public dari PRD · nilai '?' diisi manual · jalankan satu sesi</span>
+                    <button class="sql-x" id="sqlClose" type="button">✕</button>
+                </div>
+                <textarea id="sqlText" spellcheck="false"></textarea>
+                <div class="sql-foot">
+                    <button class="btn btn-primary" id="sqlCopy" type="button">Copy</button>
+                    <button class="btn btn-ghost" id="sqlDl" type="button">Download .sql</button>
+                    <button class="btn btn-ghost" id="sqlClose2" type="button">Tutup</button>
+                </div>
+            </div>
+        </div>
+
+        <script src="ui.js"></script>
+        <script src="integrasi.js"></script>
+    </body>
+</html>
