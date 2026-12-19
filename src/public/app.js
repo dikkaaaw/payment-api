@@ -843,7 +843,7 @@ function getCurrencyParams() {
         else if (name.includes('phone') && selectedCurrency === 'IDR') placeholder = '08123456789'
         else if (name.includes('phone') && selectedCurrency === 'BDT') placeholder = '01234567890'
         else if (/callback_url|notify_url|webhook_url/i.test(name)) placeholder = 'https://witty-storm-37.webhook.cool'
-        else if (/^return_url$/i.test(name)) placeholder = 'https://www.google.com/'
+        else if (/^(return_url|redirect_url)$/i.test(name)) placeholder = 'https://www.google.com/'
 
         return {
             name,
@@ -1007,7 +1007,7 @@ function renderParams() {
                 value = '01234567890'
             } else if (/callback_url|notify_url|webhook_url/i.test(p.name)) {
                 value = 'https://witty-storm-37.webhook.cool'
-            } else if (/^return_url$/i.test(p.name)) {
+            } else if (/^(return_url|redirect_url)$/i.test(p.name)) {
                 value = 'https://www.google.com/'
             }
 
