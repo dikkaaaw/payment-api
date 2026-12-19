@@ -189,14 +189,17 @@ router.post('/ingest', async (req, res) => {
     }
 });
 
-async function generateOrReuse({ id, projectId, meta, source }) {
+async function generateOrReuse({ id, projectId, meta, source, docsText: preIngestedText, docsSource: preIngestedSource }) {
     let docsText = '';
     let docsSource = null;
 
-    if (source) {
+    if (typeof preIngestedText === 'string' && preIngestedText.trim()) {
+        docsText = preIngestedText;
+        docsSource = preIngestedSource || source || null;
+    } else if (source) {
         const ingested = await ingest(source);
         docsText = ingested.text;
-        docsSource = source;
+        docsSource = source.type === 'pdf' ? { type: 'pdf', name: source.name || 'document.pdf' } : source;
     } else if (id) {
         const [rows] = await db.query('SELECT docs_text, docs_source FROM integration_prds WHERE id = ?', [id]);
         if (!rows.length) throw new Error('PRD tidak ditemukan');
@@ -243,18 +246,76 @@ async function generateOrReuse({ id, projectId, meta, source }) {
 // POST /api/integrations/generate — ingest (optional kalau reuse) + LLM + simpan
 router.post('/generate', async (req, res) => {
     try {
-        const { project_id, meta = {}, source, id } = req.body;
+        const { project_id, meta = {}, source, docs_text, docs_source, id } = req.body;
         if (!project_id) return res.status(400).json({ error: 'project_id wajib' });
         if (!meta.provider_name) return res.status(400).json({ error: 'Nama provider wajib' });
 
         const [proj] = await db.query('SELECT id FROM projects WHERE id = ?', [project_id]);
         if (!proj.length) return res.status(404).json({ error: 'Project tidak ditemukan' });
 
-        const finalId = await generateOrReuse({ id: id || null, projectId: project_id, meta, source });
+        const finalId = await generateOrReuse({
+            id: id || null,
+            projectId: project_id,
+            meta,
+            source,
+            docsText: docs_text,
+            docsSource: docs_source,
+        });
         const [rows] = await db.query('SELECT * FROM integration_prds WHERE id = ?', [finalId]);
         res.json({ ok: true, row: rowToJson(rows[0]) });
     } catch (err) {
         console.error('[integrations/generate]', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// PUT /api/integrations/:id — edit PRD JSON langsung tanpa regenerate ke LLM
+router.put('/:id', async (req, res) => {
+    try {
+        const [existing] = await db.query('SELECT * FROM integration_prds WHERE id = ?', [req.params.id]);
+        if (!existing.length) return res.status(404).json({ error: 'PRD tidak ditemukan' });
+
+        let prd = req.body?.prd_json;
+        if (typeof prd === 'string') {
+            try {
+                prd = JSON.parse(prd);
+            } catch (e) {
+                return res.status(400).json({ error: 'JSON tidak valid: ' + e.message });
+            }
+        }
+        if (!prd || typeof prd !== 'object' || !Array.isArray(prd.endpoints)) {
+            return res.status(400).json({ error: 'Struktur PRD tidak valid (endpoints harus berupa array)' });
+        }
+
+        const cur = rowToJson(existing[0]);
+        const meta = prd.meta || {};
+        const providerName = String(meta.provider_name || meta.provider || cur.provider_name || '').trim() || cur.provider_name;
+        const baseUrl = meta.base_url !== undefined ? meta.base_url || null : cur.base_url;
+        const currencies = Array.isArray(meta.currencies) ? meta.currencies : cur.currencies || [];
+        const features = Array.isArray(meta.features) ? meta.features : cur.features || [];
+        const environment = meta.environment !== undefined ? meta.environment || null : cur.environment;
+        const notes = meta.notes !== undefined ? meta.notes || null : cur.notes;
+
+        await db.query(
+            `UPDATE integration_prds
+             SET provider_name = ?, base_url = ?, currencies = ?, features = ?, environment = ?, notes = ?, prd_json = ?
+             WHERE id = ?`,
+            [
+                providerName,
+                baseUrl,
+                JSON.stringify(currencies),
+                JSON.stringify(features),
+                environment,
+                notes,
+                JSON.stringify(prd),
+                req.params.id,
+            ]
+        );
+
+        const [updated] = await db.query('SELECT * FROM integration_prds WHERE id = ?', [req.params.id]);
+        res.json({ ok: true, row: rowToJson(updated[0]) });
+    } catch (err) {
+        console.error('[integrations/put]', err);
         res.status(500).json({ error: err.message });
     }
 });

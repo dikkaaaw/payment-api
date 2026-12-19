@@ -6,9 +6,11 @@ let docsPreviewText = null;
 let docsDirty = false;
 let loading = false;
 let genAbort = null;
+let droppedPdfFile = null;
+let listScope = localStorage.getItem('apiClient_integrasiScope') || 'project';
 
 const CURRENCIES = ['THB', 'INR', 'VND', 'PKR', 'NPR', 'PHP', 'IDR', 'MYR', 'USD', 'BDT', 'BRL', 'JPY', 'KRW', 'EGP', 'COP'];
-const FEATURES = ['Deposit', 'Payout', 'Balance', 'Query', 'Callback'];
+const FEATURES = ['Deposit', 'Payout', 'Balance', 'Callback'];
 
 function methodClass(m) {
     m = (m || 'POST').toUpperCase();
@@ -41,14 +43,25 @@ async function api(path, opts = {}) {
 }
 
 /* ---------- chips ---------- */
-function buildChips(containerId, values) {
+function buildChips(containerId, values, { single = false } = {}) {
     const el = $(containerId);
+    el.dataset.single = single ? '1' : '0';
     el.innerHTML = values
         .map((v) => `<label class="chip" data-v="${v}"><input type="checkbox" value="${v}" />${v}</label>`)
         .join('');
     el.addEventListener('change', (e) => {
-        const label = e.target.closest('.chip');
-        if (label) label.classList.toggle('on', e.target.checked);
+        const input = e.target;
+        const label = input.closest('.chip');
+        if (!label) return;
+        if (single && input.checked) {
+            el.querySelectorAll('input').forEach((other) => {
+                if (other !== input) {
+                    other.checked = false;
+                    other.closest('.chip')?.classList.remove('on');
+                }
+            });
+        }
+        label.classList.toggle('on', input.checked);
     });
 }
 
@@ -57,8 +70,10 @@ function chipValues(containerId) {
 }
 
 function setChips(containerId, values) {
-    $(containerId).querySelectorAll('input').forEach((i) => {
-        i.checked = values.includes(i.value);
+    const el = $(containerId);
+    const list = el.dataset.single === '1' ? (values || []).slice(0, 1) : values || [];
+    el.querySelectorAll('input').forEach((i) => {
+        i.checked = list.includes(i.value);
         i.closest('.chip').classList.toggle('on', i.checked);
     });
 }
@@ -88,10 +103,87 @@ function addUrlRow(value = '') {
 $('addUrlBtn').addEventListener('click', () => addUrlRow());
 addUrlRow();
 
+function getActivePdfFile() {
+    return droppedPdfFile || $('fPdf').files[0] || null;
+}
+
+function syncPdfDropzoneUi() {
+    const file = getActivePdfFile();
+    const promptEl = $('pdfDropPrompt');
+    const infoEl = $('pdfFileInfo');
+    if (!promptEl || !infoEl) return;
+    if (!file) {
+        promptEl.classList.remove('hidden');
+        infoEl.classList.add('hidden');
+        $('pdfFileName').textContent = '';
+        $('pdfFileSize').textContent = '';
+        return;
+    }
+    promptEl.classList.add('hidden');
+    infoEl.classList.remove('hidden');
+    $('pdfFileName').textContent = file.name;
+    const kb = file.size / 1024;
+    $('pdfFileSize').textContent = kb >= 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${kb.toFixed(1)} KB`;
+}
+
+function setupPdfDropzone() {
+    const dz = $('pdfDropzone');
+    const input = $('fPdf');
+    const clearBtn = $('pdfClearBtn');
+    if (!dz || !input) return;
+
+    dz.addEventListener('click', (e) => {
+        if (e.target === clearBtn || clearBtn?.contains(e.target) || e.target === input) return;
+        input.click();
+    });
+    dz.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            input.click();
+        }
+    });
+    input.addEventListener('change', () => {
+        droppedPdfFile = input.files[0] || null;
+        syncPdfDropzoneUi();
+        markDocsDirty();
+    });
+    clearBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        droppedPdfFile = null;
+        input.value = '';
+        syncPdfDropzoneUi();
+        markDocsDirty();
+    });
+    ['dragenter', 'dragover'].forEach((ev) => {
+        dz.addEventListener(ev, (e) => {
+            e.preventDefault();
+            dz.classList.add('drag-over');
+        });
+    });
+    ['dragleave', 'drop'].forEach((ev) => {
+        dz.addEventListener(ev, (e) => {
+            e.preventDefault();
+            dz.classList.remove('drag-over');
+        });
+    });
+    dz.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+            toast('Hanya file .pdf yang didukung', 'error');
+            return;
+        }
+        droppedPdfFile = file;
+        syncPdfDropzoneUi();
+        markDocsDirty();
+    });
+}
+setupPdfDropzone();
+
 function currentSource() {
     const pane = document.querySelector('.doc-pane.active').id;
     if (pane === 'panePdf') {
-        const file = $('fPdf').files[0];
+        const file = getActivePdfFile();
         if (!file) return null;
         return { type: 'pdf', name: file.name, dataUrl: null, _file: file };
     }
@@ -122,7 +214,7 @@ async function readDocs() {
     if (!src) {
         errBox.textContent = 'Isi dulu salah satu: PDF, link, atau text.';
         errBox.style.display = 'block';
-        return;
+        return false;
     }
     if (src.type === 'pdf') src.pdf = await readFileAsDataURL(src._file);
 
@@ -132,7 +224,8 @@ async function readDocs() {
     $('readDocsBtn').innerHTML = '<span class="spinner"></span>Membaca...';
     try {
         const res = await api('/api/integrations/ingest', { method: 'POST', body: { source: payload } });
-        docsSource = payload;
+        // Store lightweight metadata (no duplicate base64 PDF upload on Generate)
+        docsSource = src.type === 'pdf' ? { type: 'pdf', name: src.name } : payload;
         docsPreviewText = res.text;
         clearDocsDirty();
         $('docsPreview').style.display = 'block';
@@ -146,11 +239,13 @@ async function readDocs() {
                   : 'tempelan text';
         $('docsPreviewMeta').innerHTML = `Dibaca: <b>${res.text.length.toLocaleString()} karakter</b> (${esc(from)})`;
         toast('Docs provider siap', 'success');
+        return true;
     } catch (e) {
         errBox.textContent = 'Gagal baca docs: ' + e.message;
         errBox.style.display = 'block';
         docsSource = null;
         docsPreviewText = null;
+        return false;
     } finally {
         $('readDocsBtn').disabled = false;
         $('readDocsBtn').textContent = 'Baca Docs';
@@ -235,7 +330,7 @@ function fillForm(row) {
         src.urls.forEach((u) => addUrlRow(u));
     } else if (src && src.type === 'text') {
         document.querySelector('[data-pane="paneText"]').click();
-        $('fDocsText').value = src.text;
+        $('fDocsText').value = src.text || row.docs_text || '';
     } else if (src && src.type === 'pdf') {
         document.querySelector('[data-pane="panePdf"]').click();
         $('fDocsPreview') && ($('fDocsPreview').value = '');
@@ -262,16 +357,21 @@ async function generate() {
         errBox.style.display = 'block';
         return;
     }
-    const body = { project_id: $('fProject').value, meta };
-    if (docsDirty) {
-        errBox.textContent = 'Docs berubah sejak terakhir dibaca. Klik "Baca Docs" dulu sebelum Generate.';
-        errBox.style.display = 'block';
-        return;
+
+    // 1-click Generate: auto-read docs if user skipped "Baca Docs" or edited docs
+    if ((docsDirty || (!docsPreviewText && !currentId)) && currentSource()) {
+        const ok = await readDocs();
+        if (!ok) return;
     }
-    if (docsSource && docsPreviewText) body.source = docsSource;
+
+    const body = { project_id: $('fProject').value, meta };
+    if (docsPreviewText && docsSource) {
+        body.docs_text = docsPreviewText;
+        body.docs_source = docsSource;
+    }
     if (currentId) body.id = currentId;
-    if (!body.source && !currentId) {
-        errBox.textContent = 'Baca docs provider dulu (atau buka PRD tersimpan).';
+    if (!body.docs_text && !currentId) {
+        errBox.textContent = 'Isi docs provider dulu (PDF, link, atau text), atau buka PRD tersimpan.';
         errBox.style.display = 'block';
         return;
     }
@@ -329,8 +429,30 @@ $('cancelBtn').addEventListener('click', () => {
 $('generateBtn').addEventListener('click', generate);
 
 /* ---------- saved list ---------- */
+function syncScopeButtons() {
+    const isAll = listScope === 'all';
+    $('scopeProjectBtn')?.classList.toggle('active', !isAll);
+    $('scopeProjectBtn')?.setAttribute('aria-pressed', String(!isAll));
+    $('scopeAllBtn')?.classList.toggle('active', isAll);
+    $('scopeAllBtn')?.setAttribute('aria-pressed', String(isAll));
+}
+
+$('scopeProjectBtn')?.addEventListener('click', () => {
+    listScope = 'project';
+    localStorage.setItem('apiClient_integrasiScope', listScope);
+    syncScopeButtons();
+    loadList();
+});
+
+$('scopeAllBtn')?.addEventListener('click', () => {
+    listScope = 'all';
+    localStorage.setItem('apiClient_integrasiScope', listScope);
+    syncScopeButtons();
+    loadList();
+});
+
 async function loadList() {
-    const projectId = $('fProject').value;
+    const projectId = listScope === 'all' ? '' : $('fProject').value;
     const q = projectId ? `?project_id=${encodeURIComponent(projectId)}` : '';
     try {
         prdList = (await api('/api/integrations' + q)) || [];
@@ -339,7 +461,6 @@ async function loadList() {
     }
 
     if (!prdList.length && projectId) {
-        // PRD-nya ada, tapi di project lain — kasih petunjuk, jangan diam-diam "kosong"
         try {
             const all = (await api('/api/integrations')) || [];
             const others = all.filter((r) => r.project_id !== projectId);
@@ -351,7 +472,7 @@ async function loadList() {
                 const where = Object.entries(byProject)
                     .map(([k, v]) => `${v} di <b>${esc(k)}</b>`)
                     .join(', ');
-                renderList(`PRD ada di project lain (${where}). Ganti "Project kita" di atas untuk melihatnya.`);
+                renderList(`PRD ada di project lain (${where}). Klik "Semua" di atas untuk melihat semuanya.`);
                 return;
             }
         } catch (e) { /* abaikan */ }
@@ -453,7 +574,9 @@ function resetForm() {
     setChips('fCurrencies', []);
     setChips('fFeatures', []);
     $('fDocsText').value = '';
+    droppedPdfFile = null;
     $('fPdf').value = '';
+    syncPdfDropzoneUi();
     $('urlList').innerHTML = '';
     addUrlRow();
     $('docsPreview').style.display = 'none';
@@ -534,9 +657,72 @@ function renderPrd(row) {
     }
     const meta = prd.meta || {};
     const auth = prd.auth || {};
+    const limits = Array.isArray(prd.limits) ? prd.limits : [];
+    const ourDocs = prd.our_docs || null;
     const eps = prd.endpoints || [];
     const notes = prd.notes || [];
     const reqFieldNames = new Set(eps.flatMap((e) => (e.request_fields || []).map((f) => f.name)));
+
+    const ourDocsPill = ourDocs
+        ? ourDocs.fetched
+            ? `<span class="badge our-docs-ok" title="${esc(ourDocs.url || '')}">Docs internal: terhubung</span>`
+            : `<span class="badge our-docs-warn" title="${esc(ourDocs.error || 'Gagal fetch docs internal')}">Docs internal tidak terambil</span>`
+        : '';
+
+    const limitsHtml = limits.length
+        ? `<div class="limits-card">
+            <div class="tbl-label" style="margin-top:0;margin-bottom:8px">Limits & Channels</div>
+            <div class="tbl-scroll">
+                <table class="prd-tbl">
+                    <tr><th>Currency</th><th>Min</th><th>Max</th><th>Channels</th></tr>
+                    ${limits
+                        .map(
+                            (l) => `<tr>
+                                <td class="mono">${esc(l.currency || '-')}</td>
+                                <td class="mono">${l.min != null ? esc(l.min) : '-'}</td>
+                                <td class="mono">${l.max != null ? esc(l.max) : '-'}</td>
+                                <td>${Array.isArray(l.channels) && l.channels.length ? l.channels.map((c) => `<span class="badge">${esc(c)}</span>`).join('') : '-'}</td>
+                            </tr>`
+                        )
+                        .join('')}
+                </table>
+            </div>
+          </div>`
+        : '';
+
+    const testPreviewHtml = (e) => {
+        const t = e.test || {};
+        const parts = [];
+        const hasBody = t.body && typeof t.body === 'object' && Object.keys(t.body).length;
+        const hasQuery = t.query && typeof t.query === 'object' && Object.keys(t.query).length;
+        const hasScript = typeof t.pre_script === 'string' && t.pre_script.trim();
+        if (!hasBody && !hasQuery && !hasScript) return '';
+
+        if (hasBody) {
+            const txt = JSON.stringify(t.body, null, 2);
+            parts.push(`<div class="test-sub">
+                <div class="test-sub-head"><span>Sample Body (${esc(t.content_type || e.content_type || 'json')})</span><button type="button" class="copy-btn prd-copy-val" data-copy="${esc(txt)}">Copy</button></div>
+                <pre class="test-pre">${esc(txt)}</pre>
+            </div>`);
+        }
+        if (hasQuery) {
+            const txt = JSON.stringify(t.query, null, 2);
+            parts.push(`<div class="test-sub">
+                <div class="test-sub-head"><span>Sample Query</span><button type="button" class="copy-btn prd-copy-val" data-copy="${esc(txt)}">Copy</button></div>
+                <pre class="test-pre">${esc(txt)}</pre>
+            </div>`);
+        }
+        if (hasScript) {
+            parts.push(`<div class="test-sub">
+                <div class="test-sub-head"><span>Pre-request Script (JS)</span><button type="button" class="copy-btn prd-copy-val" data-copy="${esc(t.pre_script)}">Copy</button></div>
+                <pre class="test-pre">${esc(t.pre_script)}</pre>
+            </div>`);
+        }
+        return `<details class="prd-collapse">
+            <summary>Preview Test Payload & Pre-Script</summary>
+            <div class="test-preview-box">${parts.join('')}</div>
+        </details>`;
+    };
 
     const html = `
         <div class="prd-head">
@@ -550,10 +736,12 @@ function renderPrd(row) {
                     ${(meta.currencies || []).map((c) => `<span class="badge cur">${esc(c)}</span>`).join('')}
                     ${(meta.features || []).map((f) => `<span class="badge feat">${esc(f)}</span>`).join('')}
                     ${meta.environment ? `<span class="badge env">${esc(meta.environment)}</span>` : ''}
+                    ${ourDocsPill}
                 </div>
             </div>
             <div class="prd-actions">
                 <button class="btn btn-secondary btn-sm" id="sqlBtn" type="button">Setup SQL</button>
+                <button class="btn btn-ghost btn-sm" id="editJsonBtn" type="button">Edit JSON</button>
                 <button class="btn btn-ghost btn-sm" id="copyMdBtn" type="button">Copy MD</button>
                 <button class="btn btn-ghost btn-sm" id="dlMdBtn" type="button">Download .md</button>
                 <button class="btn btn-ghost btn-sm" id="regenBtn" type="button">Regenerate</button>
@@ -572,6 +760,8 @@ function renderPrd(row) {
             </div>
             ${auth.formula ? `<div class="formula">${esc(auth.formula)}</div>` : ''}
         </div>
+
+        ${limitsHtml}
 
         <div class="tbl-label">Endpoints (${eps.length})</div>
         <select class="ep-select" id="epSelect">
@@ -599,6 +789,7 @@ function renderPrd(row) {
                     ${fieldTable(e.request_fields, 'request')}
                     ${fieldTable(e.response_fields, 'response')}
                     ${fieldTable(e.callback_fields, 'callback')}
+                    ${testPreviewHtml(e)}
                 </div>
             </div>`
             )
@@ -616,8 +807,12 @@ function renderPrd(row) {
 
     $('copyMdBtn').addEventListener('click', copyMarkdown);
     $('dlMdBtn').addEventListener('click', downloadMarkdown);
+    $('editJsonBtn').addEventListener('click', () => openJsonModal(prd, row));
     $('copyFormulaBtn')?.addEventListener('click', () => copyText(auth.formula || '', 'Formula tersalin'));
     $('sqlBtn').addEventListener('click', () => openSqlModal(prd, row));
+    view.querySelectorAll('.prd-copy-val').forEach((btn) => {
+        btn.addEventListener('click', () => copyText(btn.dataset.copy || '', 'Tersalin'));
+    });
     const epSel = view.querySelector('#epSelect');
     if (epSel) {
         epSel.addEventListener('change', () => {
@@ -900,6 +1095,75 @@ $('sqlModal').addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && $('sqlModal').style.display === 'flex') closeSqlModal();
+    if (e.key === 'Escape' && $('jsonModal')?.style.display === 'flex') closeJsonModal();
+});
+
+/* ---------- edit PRD JSON modal ---------- */
+function openJsonModal(prd, row) {
+    $('jsonTitle').textContent = (prd.meta && prd.meta.provider_name) || row.provider_name || 'Provider';
+    $('jsonText').value = JSON.stringify(prd, null, 2);
+    $('jsonError').style.display = 'none';
+    $('jsonModal').style.display = 'flex';
+}
+function closeJsonModal() {
+    $('jsonModal').style.display = 'none';
+}
+$('jsonClose')?.addEventListener('click', closeJsonModal);
+$('jsonClose2')?.addEventListener('click', closeJsonModal);
+$('jsonModal')?.addEventListener('click', (e) => {
+    if (e.target === $('jsonModal')) closeJsonModal();
+});
+$('jsonFormat')?.addEventListener('click', () => {
+    const err = $('jsonError');
+    err.style.display = 'none';
+    try {
+        const parsed = JSON.parse($('jsonText').value);
+        $('jsonText').value = JSON.stringify(parsed, null, 2);
+        toast('JSON dirapikan', 'success');
+    } catch (e) {
+        err.textContent = 'JSON tidak valid: ' + e.message;
+        err.style.display = 'block';
+    }
+});
+$('jsonSave')?.addEventListener('click', async () => {
+    if (!currentId) return;
+    const err = $('jsonError');
+    err.style.display = 'none';
+    let parsed;
+    try {
+        parsed = JSON.parse($('jsonText').value);
+    } catch (e) {
+        err.textContent = 'JSON tidak valid: ' + e.message;
+        err.style.display = 'block';
+        return;
+    }
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.endpoints)) {
+        err.textContent = 'Struktur PRD tidak valid (endpoints harus berupa array).';
+        err.style.display = 'block';
+        return;
+    }
+    const saveBtn = $('jsonSave');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Menyimpan...';
+    try {
+        const res = await api('/api/integrations/' + encodeURIComponent(currentId), {
+            method: 'PUT',
+            body: { prd_json: parsed },
+        });
+        currentRow = res.row;
+        fillForm(currentRow);
+        renderPrd(currentRow);
+        await loadList();
+        highlightActive();
+        closeJsonModal();
+        toast('Perubahan PRD tersimpan', 'success');
+    } catch (e) {
+        err.textContent = 'Gagal simpan: ' + e.message;
+        err.style.display = 'block';
+    } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Simpan Perubahan';
+    }
 });
 $('sqlCopy').addEventListener('click', () => copyText($('sqlText').value, 'Setup SQL tersalin'));
 $('sqlDl').addEventListener('click', () => {
@@ -913,8 +1177,9 @@ $('sqlDl').addEventListener('click', () => {
 
 /* ---------- init ---------- */
 async function init() {
-    buildChips('fCurrencies', CURRENCIES);
+    buildChips('fCurrencies', CURRENCIES, { single: true });
     buildChips('fFeatures', FEATURES);
+    syncScopeButtons();
     try {
         const res = await api('/api/projects');
         const projects = (res.rows || res || []).filter((p) => p.id !== 'custom');

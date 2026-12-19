@@ -2840,6 +2840,90 @@ input.invalid {
     display: block;
 }
 
+/* Drag-and-drop PDF dropzone */
+.pdf-dropzone {
+    position: relative;
+    padding: 18px 14px;
+    border-radius: var(--radius);
+    border: 1px dashed var(--border-control);
+    background: var(--bg-canvas);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+}
+
+.pdf-dropzone:hover,
+.pdf-dropzone.drag-over {
+    border-color: var(--accent-text);
+    background: var(--accent-soft);
+}
+
+.pdf-file-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+.pdf-drop-prompt {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.pdf-drop-title {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-main);
+}
+
+.pdf-drop-sub {
+    font-size: 0.74rem;
+    color: var(--text-dim);
+}
+
+.pdf-file-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+}
+
+.pdf-file-name {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text-main);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+}
+
+.pdf-file-size {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    flex-shrink: 0;
+}
+
+.saved-prd-head {
+    margin-bottom: 10px;
+}
+
+.saved-scope-switch {
+    display: inline-flex;
+    padding: 2px;
+    background: var(--bg-elevated);
+    border-radius: var(--radius);
+    gap: 2px;
+}
+
+.saved-search-wrap {
+    margin-bottom: 10px;
+}
+
 input[type='file'] {
     width: 100%;
     padding: 12px;
@@ -3489,8 +3573,65 @@ input[type='file']::file-selector-button {
     color: var(--text-main);
 }
 
-#sqlText {
-    min-height: 280px;
+.badge.our-docs-ok {
+    background: var(--green-soft);
+    color: var(--green);
+}
+
+.badge.our-docs-warn {
+    background: var(--amber-soft);
+    color: var(--amber);
+}
+
+.limits-card {
+    padding: 14px 16px;
+    border-radius: var(--radius-lg);
+    background: var(--bg-canvas);
+    border: 1px solid var(--hairline);
+    margin-bottom: 16px;
+}
+
+.test-preview-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.test-sub {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    background: var(--bg-code);
+    overflow: hidden;
+}
+
+.test-sub-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--hairline);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-sub);
+}
+
+.test-pre {
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    line-height: 1.55;
+    color: var(--text-main);
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 240px;
+}
+
+#sqlText,
+#jsonText {
+    min-height: 300px;
     font-family: var(--mono);
     font-size: 0.78rem;
     background: var(--bg-code);

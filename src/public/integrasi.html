@@ -110,8 +110,18 @@
                         </div>
 
                         <div class="doc-pane active" id="panePdf" role="tabpanel">
-                            <label class="sr-only" for="fPdf">Upload PDF dokumentasi provider</label>
-                            <input type="file" id="fPdf" accept="application/pdf,.pdf" />
+                            <div class="pdf-dropzone" id="pdfDropzone" tabindex="0" role="button" aria-label="Pilih atau tarik file PDF dokumentasi provider">
+                                <input type="file" id="fPdf" class="pdf-file-input" accept="application/pdf,.pdf" />
+                                <div class="pdf-drop-prompt" id="pdfDropPrompt">
+                                    <span class="pdf-drop-title">Tarik file PDF ke sini atau klik untuk memilih</span>
+                                    <span class="pdf-drop-sub">Format .pdf (docs API provider)</span>
+                                </div>
+                                <div class="pdf-file-info hidden" id="pdfFileInfo">
+                                    <span class="pdf-file-name mono" id="pdfFileName"></span>
+                                    <span class="pdf-file-size mono" id="pdfFileSize"></span>
+                                    <button type="button" class="btn btn-ghost btn-sm" id="pdfClearBtn">Hapus</button>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="doc-pane" id="paneUrl" role="tabpanel">
@@ -145,10 +155,16 @@
                     </section>
 
                     <section class="section" aria-labelledby="savedPrdHeading">
-                        <div class="section-header">
+                        <div class="section-header saved-prd-head">
                             <h2 id="savedPrdHeading">PRD Tersimpan</h2>
+                            <div class="saved-scope-switch" role="group" aria-label="Filter scope project PRD">
+                                <button type="button" class="mode-btn active" id="scopeProjectBtn" aria-pressed="true">Project ini</button>
+                                <button type="button" class="mode-btn" id="scopeAllBtn" aria-pressed="false">Semua</button>
+                            </div>
+                        </div>
+                        <div class="saved-search-wrap">
                             <label class="sr-only" for="savedPrdSearch">Cari PRD tersimpan</label>
-                            <input type="search" id="savedPrdSearch" class="saved-prd-search" placeholder="Cari provider..." />
+                            <input type="search" id="savedPrdSearch" class="full-width saved-prd-search" placeholder="Cari nama provider, URL, atau env..." />
                         </div>
                         <div id="savedList"><div class="hint">Memuat daftar PRD...</div></div>
                     </section>
@@ -189,6 +205,24 @@
                     <button class="btn btn-primary" id="sqlCopy" type="button">Copy</button>
                     <button class="btn btn-ghost" id="sqlDl" type="button">Download .sql</button>
                     <button class="btn btn-ghost" id="sqlClose2" type="button">Tutup</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="sql-modal" id="jsonModal" role="dialog" aria-modal="true" aria-labelledby="jsonModalTitle">
+            <div class="sql-box">
+                <div class="sql-head">
+                    <b id="jsonModalTitle">Edit PRD JSON: <span id="jsonTitle"></span></b>
+                    <span class="sql-sub">Koreksi langsung path, formula auth, mapping field, atau limits tanpa regenerate ke LLM.</span>
+                    <button class="sql-x" id="jsonClose" type="button" aria-label="Tutup editor JSON">&times;</button>
+                </div>
+                <label class="sr-only" for="jsonText">PRD JSON</label>
+                <textarea id="jsonText" spellcheck="false"></textarea>
+                <div class="error-box" id="jsonError" style="display: none" role="alert"></div>
+                <div class="sql-foot">
+                    <button class="btn btn-primary" id="jsonSave" type="button">Simpan Perubahan</button>
+                    <button class="btn btn-secondary" id="jsonFormat" type="button">Format JSON</button>
+                    <button class="btn btn-ghost" id="jsonClose2" type="button">Batal</button>
                 </div>
             </div>
         </div>
