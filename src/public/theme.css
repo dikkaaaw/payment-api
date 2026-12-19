@@ -1099,10 +1099,39 @@ textarea {
 
 .merchant-inline-select {
     flex: 1;
-    max-width: 280px;
+    max-width: 240px;
     height: 32px;
     font-size: 0.8125rem;
     font-weight: 500;
+}
+
+.merchant-code-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    background: var(--bg-elevated);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background 0.12s, color 0.12s;
+}
+
+.merchant-code-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-main);
+}
+
+.merchant-code-btn.copied {
+    background: var(--green-soft);
+    color: var(--green);
 }
 
 .collapsible.collapsed .collapsible-body {
@@ -1598,6 +1627,74 @@ input.invalid {
     min-height: 280px;
     display: flex;
     flex-direction: column;
+}
+
+.response-title-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.response-status-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.response-quick-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.quick-action-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--hairline);
+    background: var(--bg-elevated);
+    color: var(--text-sub);
+    font-family: var(--font);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-decoration: none;
+    max-width: 280px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.quick-action-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-control);
+    color: var(--text-main);
+}
+
+.quick-action-btn.quick-action-primary {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent-text);
+    font-weight: 600;
+}
+
+.quick-action-btn.quick-action-primary:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.quick-action-btn.copied {
+    background: var(--green-soft);
+    border-color: transparent;
+    color: var(--green);
 }
 
 .response-area {
@@ -2307,6 +2404,43 @@ input.invalid {
     gap: 14px;
 }
 
+/* Redesigned History Detail modal summary strip (no cramped 2x3 grid boxes) */
+.hd-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    background: var(--bg-canvas);
+    border: 1px solid var(--hairline);
+}
+
+.hd-summary-url {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+}
+
+.hd-summary-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+
+.hd-summary-actions {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.history-modal-body .resp-pane pre,
+.history-modal-body .resp-pane-body {
+    max-height: 460px;
+}
+
 .history-detail-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2980,6 +3114,56 @@ input[type='file']::file-selector-button {
 }
 
 /* Toast & SQL modal */
+#toastContainer {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 160;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+    max-width: min(380px, calc(100vw - 32px));
+}
+
+.toast {
+    pointer-events: auto;
+    cursor: pointer;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    background: var(--bg-elevated);
+    border: 1px solid var(--hairline);
+    color: var(--text-main);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.45;
+    box-shadow: var(--shadow-overlay);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.16s, transform 0.16s;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.toast-success {
+    border-color: var(--green-border);
+    color: var(--green);
+    background: var(--green-soft);
+}
+
+.toast-error {
+    border-color: var(--red-border);
+    color: var(--red);
+    background: var(--red-soft);
+}
+
+.toast-info {
+    border-color: var(--accent-border);
+}
+
 .i-toast {
     position: fixed;
     right: 20px;
@@ -3206,6 +3390,8 @@ span.flatpickr-weekday {
     .copy-btn,
     .faker-btn,
     .secret-toggle,
+    .merchant-code-btn,
+    .quick-action-btn,
     input[type='text'],
     input[type='password'],
     input[type='search'],
@@ -3282,6 +3468,13 @@ span.flatpickr-weekday {
 
     .merchant-bar-left {
         width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .hd-summary-actions {
+        margin-left: 0;
+        width: 100%;
+        justify-content: flex-end;
     }
 
     .merchant-inline-select {

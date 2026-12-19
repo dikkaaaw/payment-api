@@ -71,9 +71,11 @@
                         type="text"
                         id="remoteUrlInput"
                         class="remote-url-input hidden"
+                        list="remoteUrlHistory"
                         aria-label="Remote base URL"
                         placeholder="https://sandbox.example.com"
                     />
+                    <datalist id="remoteUrlHistory"></datalist>
                     <span id="modeHint" class="mode-hint"></span>
                 </div>
 
@@ -117,6 +119,12 @@
                                 <h2 id="merchantHeading">Merchant</h2>
                                 <label class="sr-only" for="merchantSelect">Active merchant</label>
                                 <select id="merchantSelect" class="merchant-inline-select"></select>
+                                <button
+                                    id="merchantCodeBadge"
+                                    class="merchant-code-btn hidden"
+                                    type="button"
+                                    title="Copy merchant code"
+                                ></button>
                                 <span id="activeMerchantPill" class="sr-only"></span>
                             </div>
                             <div class="section-head-actions">
@@ -306,9 +314,13 @@ ctx.headers['Signature'] = ctx.md5(ctx.body + 'secret')</pre>
                 <div class="right-panel">
                     <section class="section response-pane-section" aria-labelledby="responseHeading">
                         <div class="section-header">
-                            <h2 id="responseHeading">Response</h2>
+                            <div class="response-title-group">
+                                <h2 id="responseHeading">Response</h2>
+                                <span id="responseStatusMeta" class="response-status-meta hidden"></span>
+                            </div>
                             <span class="kbd-hint" title="Send active request"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>
                         </div>
+                        <div id="responseQuickActions" class="response-quick-actions hidden"></div>
                         <div id="responseFields" class="response-fields"></div>
                         <div id="responseArea" class="response-area" aria-live="polite">
                             <div class="response-placeholder">

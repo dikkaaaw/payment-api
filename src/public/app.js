@@ -27,6 +27,55 @@ const API = {
     delete: (url) => fetch(url, { method: 'DELETE' }).then((r) => r.json()),
 }
 
+function getProjectRemoteUrl(projectId) {
+    if (projectId) {
+        const specific = localStorage.getItem(`apiClient_remoteUrl_${projectId}`)
+        if (specific !== null) return specific
+    }
+    return localStorage.getItem('apiClient_remoteUrl') || ''
+}
+
+function getRemoteUrlHistory() {
+    try {
+        const list = JSON.parse(localStorage.getItem('apiClient_remoteUrlHistory') || '[]')
+        return Array.isArray(list) ? list.filter((u) => typeof u === 'string' && u.trim()) : []
+    } catch {
+        return []
+    }
+}
+
+function renderRemoteUrlHistory() {
+    const dl = document.getElementById('remoteUrlHistory')
+    if (!dl) return
+    dl.innerHTML = getRemoteUrlHistory()
+        .map((u) => `<option value="${escapeHtml(u)}"></option>`)
+        .join('')
+}
+
+function saveProjectRemoteUrl(projectId, url) {
+    const clean = String(url || '').trim()
+    remoteUrl = clean
+    if (projectId) {
+        localStorage.setItem(`apiClient_remoteUrl_${projectId}`, clean)
+    }
+    localStorage.setItem('apiClient_remoteUrl', clean)
+    if (clean && /^https?:\/\//i.test(clean)) {
+        const next = [clean, ...getRemoteUrlHistory().filter((u) => u !== clean)].slice(0, 8)
+        localStorage.setItem('apiClient_remoteUrlHistory', JSON.stringify(next))
+        renderRemoteUrlHistory()
+    }
+}
+
+function syncRemoteUrlForProject(projectId) {
+    remoteUrl = getProjectRemoteUrl(projectId)
+    const remoteInput = document.getElementById('remoteUrlInput')
+    if (remoteInput) remoteInput.value = remoteUrl
+    const hint = document.getElementById('modeHint')
+    if (hint && apiMode === 'remote') {
+        hint.textContent = remoteUrl ? '' : 'Enter remote base URL'
+    }
+}
+
 function getBaseUrl() {
     if (apiMode === 'remote' && remoteUrl) {
         return remoteUrl.replace(/\/+$/, '')
@@ -93,10 +142,17 @@ function setupModeSwitch() {
         applyMode()
     }
 
-    remoteInput.onchange = () => {
-        remoteUrl = remoteInput.value.trim()
-        localStorage.setItem('apiClient_remoteUrl', remoteUrl)
+    const commitRemoteUrl = () => {
+        saveProjectRemoteUrl(currentProject?.id, remoteInput.value)
+        const hint = document.getElementById('modeHint')
+        if (hint && apiMode === 'remote') {
+            hint.textContent = remoteUrl ? '' : 'Enter remote base URL'
+        }
     }
+
+    remoteInput.onchange = commitRemoteUrl
+    remoteInput.onblur = commitRemoteUrl
+    renderRemoteUrlHistory()
 
     applyMode()
 }
@@ -224,45 +280,78 @@ async function showHistoryDetail(uuid) {
         (h.response_status >= 200 && h.response_status < 300)
     const resClass = isResSuccess ? 'response-success' : 'response-error'
 
+    const method = String(h.request_method || 'POST').toUpperCase()
+    const mCls = 'm-' + method.toLowerCase()
+    const statusText = h.response_status ? String(h.response_status) : h.success ? 'OK' : 'ERR'
+    const timeText = new Date(h.created_at).toLocaleString()
+    const durHtml = h.duration_ms ? `<span class="duration-badge">${formatDuration(h.duration_ms)}</span>` : ''
+
+    const renderReqSubBlock = (blockTitle, copyVal, bodyHtml) => `
+        <div class="req-block">
+            <div class="req-block-head">
+                <span class="req-block-title">${escapeHtml(blockTitle)}</span>
+                <button class="copy-btn req-block-copy" type="button" data-copy="${escapeHtml(copyVal)}">Copy</button>
+            </div>
+            <div class="req-block-body">${bodyHtml}</div>
+        </div>`
+
     if (h.kind === 'custom') {
         const resText =
             typeof resRaw === 'string' ? resRaw : resRaw ? JSON.stringify(resRaw, null, 2) : '-'
-        const timeRow = `<div class="detail-row"><span class="detail-label">Time</span><span>${new Date(h.created_at).toLocaleString()}</span></div>`
-        const durationRow = h.duration_ms
-            ? `<div class="detail-row"><span class="detail-label">Duration</span><span class="duration-badge">${formatDuration(h.duration_ms)}</span></div>`
-            : ''
+        const reqParts = []
+        if (meta.headers && Object.keys(meta.headers).length) {
+            const txt = JSON.stringify(meta.headers, null, 2)
+            reqParts.push(renderReqSubBlock('Headers', txt, highlightJson(meta.headers)))
+        }
+        if (meta.query && Object.keys(meta.query).length) {
+            const txt = JSON.stringify(meta.query, null, 2)
+            reqParts.push(renderReqSubBlock('Query Params', txt, highlightJson(meta.query)))
+        }
+        if (meta.body) {
+            reqParts.push(renderReqSubBlock('Body', String(meta.body), highlightJson(meta.body)))
+        }
+        if (meta.preScript) {
+            reqParts.push(renderReqSubBlock('Pre-request Script', String(meta.preScript), escapeHtml(meta.preScript)))
+        }
+        if (!reqParts.length) {
+            reqParts.push('<div class="history-empty">No request body or headers recorded.</div>')
+        }
+
+        const tabs = [
+            {
+                label: 'Response',
+                meta: `${statusText}${h.duration_ms ? ' · ' + formatDuration(h.duration_ms) : ''}`,
+                copyText: resText,
+                html: highlightJson(resRaw ?? resText),
+                preClass: resClass,
+            },
+            {
+                label: 'Request',
+                block: true,
+                html: reqParts.join(''),
+            },
+        ]
 
         body.innerHTML = `
-            <div class="history-detail-grid">
-                <div class="detail-section">
-                    <div class="detail-section-header">
-                        <h4>Request</h4>
-                        <div class="response-header-right">
-                            <button class="btn btn-ghost" type="button" id="loadCustomFromHistoryBtn">Load into editor</button>
-                            <button class="copy-btn" type="button" data-copy="${escapeHtml(
-                                `${h.request_method || ''} ${h.request_url || ''}`.trim()
-                            )}">Copy URL</button>
-                        </div>
-                    </div>
-                    <div class="detail-row"><span class="detail-label">Method</span><span>${escapeHtml(h.request_method || '-')}</span></div>
-                    <div class="detail-row"><span class="detail-label">URL</span><code class="detail-url">${escapeHtml(h.request_url || '-')}</code></div>
-                    <div class="detail-row"><span class="detail-label">Status</span><span class="status ${h.success ? 'success' : 'error'}">${h.response_status || '-'}</span></div>
-                    ${durationRow}
-                    ${timeRow}
+            <div class="hd-summary">
+                <div class="hd-summary-url">
+                    <span class="history-method ${mCls}">${escapeHtml(method)}</span>
+                    <code class="detail-url">${escapeHtml(h.request_url || '-')}</code>
                 </div>
-
-                ${detailSection('Headers', meta.headers ? JSON.stringify(meta.headers, null, 2) : '-')}
-
-                ${meta.query && Object.keys(meta.query).length ? detailSection('Query Params', JSON.stringify(meta.query, null, 2)) : ''}
-
-                ${detailSection('Body', meta.body || '-')}
-
-                ${meta.preScript ? detailSection('Pre-request Script', meta.preScript) : ''}
-
-                ${detailSection('Response', resText, resClass, h.duration_ms ? formatDuration(h.duration_ms) : '')}
+                <div class="hd-summary-meta">
+                    <span class="history-status ${h.success ? 'success' : 'error'}">${escapeHtml(statusText)}</span>
+                    ${durHtml}
+                    <span class="history-time">${escapeHtml(timeText)}</span>
+                    <div class="hd-summary-actions">
+                        <button class="copy-btn" type="button" data-copy="${escapeHtml(`${method} ${h.request_url || ''}`.trim())}">Copy URL</button>
+                        <button class="btn btn-secondary btn-sm" type="button" id="loadCustomFromHistoryBtn">Load into editor</button>
+                    </div>
+                </div>
             </div>
+            ${responseTabs(tabs)}
         `
 
+        wireResponseTabs(body)
         attachCopyButtons(body)
 
         const loadBtn = body.querySelector('#loadCustomFromHistoryBtn')
@@ -275,35 +364,73 @@ async function showHistoryDetail(uuid) {
         return
     }
 
+    const resRawText = resRaw ? JSON.stringify(resRaw, null, 2) : '-'
+    const resDecText = resDecrypted
+        ? typeof resDecrypted === 'string'
+            ? resDecrypted
+            : JSON.stringify(resDecrypted, null, 2)
+        : null
+
+    const reqParts = []
+    if (reqBody) {
+        const txt = JSON.stringify(reqBody, null, 2)
+        reqParts.push(renderReqSubBlock('Request Body', txt, highlightJson(reqBody)))
+    }
+    if (rawParams) {
+        const txt = typeof rawParams === 'string' ? rawParams : JSON.stringify(rawParams, null, 2)
+        reqParts.push(renderReqSubBlock('Raw Params (before encryption)', txt, highlightJson(rawParams)))
+    }
+    if (h.encrypted_key) {
+        reqParts.push(renderReqSubBlock('Encrypted Key', h.encrypted_key, `<span class="j-s">${escapeHtml(h.encrypted_key)}</span>`))
+    }
+    if (!reqParts.length) {
+        reqParts.push('<div class="history-empty">No request payload recorded.</div>')
+    }
+
+    const tabs = [
+        {
+            label: 'Response',
+            meta: `${statusText}${h.duration_ms ? ' · ' + formatDuration(h.duration_ms) : ''}`,
+            copyText: resRawText,
+            html: highlightJson(resRaw ?? resRawText),
+            preClass: resClass,
+        },
+    ]
+    if (resDecText !== null) {
+        tabs.push({
+            label: 'Decrypted',
+            meta: '',
+            copyText: resDecText,
+            html: highlightJson(resDecrypted),
+            preClass: resClass,
+        })
+    }
+    tabs.push({
+        label: 'Request',
+        block: true,
+        html: reqParts.join(''),
+    })
+
     body.innerHTML = `
-        <div class="history-detail-grid">
-            <div class="detail-section">
-                <div class="detail-section-header">
-                    <h4>Request</h4>
-                    <div class="response-header-right">
-                        <button class="btn btn-ghost" type="button" id="loadHistoryIntoEditorBtn">Load into editor</button>
-                        <button class="copy-btn" type="button" data-copy="${escapeHtml(`${h.request_method || ''} ${h.request_url || ''}`.trim())}">Copy URL</button>
-                    </div>
-                </div>
-                <div class="detail-row"><span class="detail-label">Method</span><span>${escapeHtml(h.request_method || '-')}</span></div>
-                <div class="detail-row"><span class="detail-label">URL</span><code class="detail-url">${escapeHtml(h.request_url || '-')}</code></div>
-                <div class="detail-row"><span class="detail-label">Status</span><span class="status ${h.success ? 'success' : 'error'}">${h.response_status || '-'}</span></div>
-                <div class="detail-row"><span class="detail-label">Time</span><span>${new Date(h.created_at).toLocaleString()}</span></div>
-                ${h.duration_ms ? `<div class="detail-row"><span class="detail-label">Duration</span><span class="duration-badge">${formatDuration(h.duration_ms)}</span></div>` : ''}
+        <div class="hd-summary">
+            <div class="hd-summary-url">
+                <span class="history-method ${mCls}">${escapeHtml(method)}</span>
+                <code class="detail-url">${escapeHtml(h.request_url || '-')}</code>
             </div>
-
-            ${detailSection('Raw Params (before encryption)', rawParams ? JSON.stringify(rawParams, null, 2) : '-')}
-
-            ${detailSection('Encrypted Key', h.encrypted_key || '-', 'detail-key')}
-
-            ${detailSection('Request Body', reqBody ? JSON.stringify(reqBody, null, 2) : '-')}
-
-            ${detailSection('Response (raw)', resRaw ? JSON.stringify(resRaw, null, 2) : '-', resClass, h.duration_ms ? formatDuration(h.duration_ms) : '')}
-
-            ${resDecrypted ? detailSection('Response (decrypted)', typeof resDecrypted === 'string' ? resDecrypted : JSON.stringify(resDecrypted, null, 2), resClass) : ''}
+            <div class="hd-summary-meta">
+                <span class="history-status ${h.success ? 'success' : 'error'}">${escapeHtml(statusText)}</span>
+                ${durHtml}
+                <span class="history-time">${escapeHtml(timeText)}</span>
+                <div class="hd-summary-actions">
+                    <button class="copy-btn" type="button" data-copy="${escapeHtml(`${method} ${h.request_url || ''}`.trim())}">Copy URL</button>
+                    <button class="btn btn-secondary btn-sm" type="button" id="loadHistoryIntoEditorBtn">Load into editor</button>
+                </div>
+            </div>
         </div>
+        ${responseTabs(tabs)}
     `
 
+    wireResponseTabs(body)
     attachCopyButtons(body)
 
     const loadEditBtn = body.querySelector('#loadHistoryIntoEditorBtn')
@@ -443,6 +570,7 @@ async function loadProjects() {
 async function selectProject(projectId) {
     currentProject = projects.find((p) => p.id === projectId)
     localStorage.setItem('apiClient_activeProject', projectId)
+    syncRemoteUrlForProject(projectId)
     currentConfig = await API.get(`/api/config/${projectId}`)
 
     document.getElementById('branchIndicator').textContent = currentProject.defaultBranch
@@ -454,6 +582,7 @@ async function selectProject(projectId) {
     document.getElementById('paramsSection').classList.toggle('hidden', isCustom)
     document.getElementById('customSection').classList.toggle('hidden', !isCustom)
 
+    clearResponseChrome()
     renderDocsInfo()
     renderHistoryFilters()
     renderHistory()
@@ -499,12 +628,28 @@ async function renderMerchants() {
     }
 }
 
+function syncMerchantCodeBadge(code) {
+    const badge = document.getElementById('merchantCodeBadge')
+    if (!badge) return
+    const val = String(code || '').trim()
+    if (!val) {
+        badge.textContent = ''
+        badge.classList.add('hidden')
+        badge.dataset.code = ''
+        return
+    }
+    badge.textContent = val
+    badge.dataset.code = val
+    badge.classList.remove('hidden')
+}
+
 function loadMerchantForm(cred) {
     currentMerchantId = cred.id
     document.getElementById('merchantName').value = cred.name || ''
     document.getElementById('merchantApiKey').value = cred.api_key || ''
     document.getElementById('merchantSecretKey').value = cred.secret_key || ''
     document.getElementById('merchantCode').value = cred.merchant_code || ''
+    syncMerchantCodeBadge(cred.merchant_code || '')
 }
 
 function clearMerchantForm() {
@@ -513,6 +658,7 @@ function clearMerchantForm() {
     document.getElementById('merchantApiKey').value = ''
     document.getElementById('merchantSecretKey').value = ''
     document.getElementById('merchantCode').value = ''
+    syncMerchantCodeBadge('')
 }
 
 function renderEndpoints() {
@@ -1293,8 +1439,166 @@ function errorAssist(result) {
     return msgs
 }
 
+function clearResponseChrome() {
+    const meta = document.getElementById('responseStatusMeta')
+    if (meta) {
+        meta.innerHTML = ''
+        meta.classList.add('hidden')
+    }
+    const qa = document.getElementById('responseQuickActions')
+    if (qa) {
+        qa.innerHTML = ''
+        qa.classList.add('hidden')
+    }
+}
+
+function renderResponseStatusMeta(result) {
+    const meta = document.getElementById('responseStatusMeta')
+    if (!meta) return
+    if (!result) {
+        meta.innerHTML = ''
+        meta.classList.add('hidden')
+        return
+    }
+    const res = result.response
+    if (result.success && res && res.status) {
+        const ok = res.status >= 200 && res.status < 300
+        meta.innerHTML = `
+            <span class="history-status ${ok ? 'success' : 'error'}">${escapeHtml(String(res.status))}</span>
+            ${res.durationMs !== undefined && res.durationMs !== null ? `<span class="duration-badge">${escapeHtml(formatDuration(res.durationMs))}</span>` : ''}
+        `
+    } else {
+        meta.innerHTML = `<span class="history-status error">ERR</span>`
+    }
+    meta.classList.remove('hidden')
+}
+
+function findDeepField(obj, keys, depth = 0) {
+    if (!obj || typeof obj !== 'object' || depth > 4) return null
+    for (const k of keys) {
+        if (typeof obj[k] === 'string' && obj[k].trim()) return obj[k].trim()
+    }
+    for (const v of Object.values(obj)) {
+        if (v && typeof v === 'object' && !Array.isArray(v)) {
+            const hit = findDeepField(v, keys, depth + 1)
+            if (hit) return hit
+        }
+    }
+    return null
+}
+
+function extractTrxFromRequest(req) {
+    if (!req) return null
+    if (req.rawParams && typeof req.rawParams === 'string') {
+        try {
+            const parsed = JSON.parse(req.rawParams)
+            const hit = findDeepField(parsed, ['transaction_code', 'trx_code', 'order_no', 'merchant_order_no', 'reference_id'])
+            if (hit) return hit
+        } catch {}
+        const sp = new URLSearchParams(req.rawParams)
+        for (const k of ['transaction_code', 'trx_code', 'order_no', 'merchant_order_no', 'reference_id']) {
+            const v = sp.get(k)
+            if (v && v.trim()) return v.trim()
+        }
+    }
+    return findDeepField(req.body, ['transaction_code', 'trx_code', 'order_no', 'merchant_order_no', 'reference_id'])
+}
+
+function jumpToEndpointWithTrx(endpointId, trxCode) {
+    if (!currentConfig?.endpoints) return
+    const ep = currentConfig.endpoints.find((e) => e.id === endpointId)
+    if (!ep) return
+    const sel = document.getElementById('endpointSelect')
+    if (sel) sel.value = ep.id
+    selectEndpoint(ep.id)
+
+    const fields = ['transaction_code', 'trx_code', 'order_no', 'merchant_order_no', 'reference_id']
+    for (const name of fields) {
+        const input = document.querySelector(`#paramsForm [name="${name}"]`)
+        if (input) {
+            input.value = trxCode
+            input.focus()
+            break
+        }
+    }
+    toast(`Switched to ${ep.name} with ${trxCode}`, 'success')
+}
+
+function renderResponseQuickActions(result) {
+    const qa = document.getElementById('responseQuickActions')
+    if (!qa) return
+    if (!result || !result.success || !result.response) {
+        qa.innerHTML = ''
+        qa.classList.add('hidden')
+        return
+    }
+
+    const payload = getResponsePayload(result.response) || result.response.raw
+    const payUrl = findDeepField(payload, ['pay_url', 'payment_url', 'redirect_url', 'checkout_url', 'cashier_url', 'url'])
+    const safePayUrl = payUrl && /^https?:\/\//i.test(payUrl) ? payUrl : null
+
+    const trxCode =
+        findDeepField(payload, ['transaction_code', 'trx_code', 'order_no', 'merchant_order_no', 'reference_id']) ||
+        extractTrxFromRequest(result.request)
+
+    const actions = []
+    if (safePayUrl) {
+        actions.push(
+            `<a href="${escapeHtml(safePayUrl)}" target="_blank" rel="noopener noreferrer" class="quick-action-btn quick-action-primary">Open Pay URL</a>`
+        )
+        actions.push(
+            `<button type="button" class="quick-action-btn copy-btn" data-copy="${escapeHtml(safePayUrl)}">Copy Pay URL</button>`
+        )
+    }
+
+    if (trxCode) {
+        actions.push(
+            `<button type="button" class="quick-action-btn copy-btn" data-copy="${escapeHtml(trxCode)}" title="${escapeHtml(trxCode)}">Copy Trx: <span class="mono">${escapeHtml(trxCode)}</span></button>`
+        )
+
+        const eps = currentConfig?.endpoints || []
+        const isCurrentQuery = /query|status|check|detail/i.test(currentEndpoint?.id || '')
+        const queryEp = eps.find(
+            (e) =>
+                e.id !== currentEndpoint?.id &&
+                /query|status|check|detail/i.test(e.id + ' ' + e.name) &&
+                !/kyc|bank|balance/i.test(e.id + ' ' + e.name)
+        )
+        if (queryEp && !isCurrentQuery) {
+            actions.push(
+                `<button type="button" class="quick-action-btn" data-jump-ep="${escapeHtml(queryEp.id)}" data-jump-trx="${escapeHtml(trxCode)}">Check Status</button>`
+            )
+        }
+
+        const isCurrentRef = /utr|ref/i.test(currentEndpoint?.id || '')
+        const refEp = eps.find(
+            (e) => e.id !== currentEndpoint?.id && /utr|ref/i.test(e.id + ' ' + e.name)
+        )
+        if (refEp && !isCurrentRef) {
+            actions.push(
+                `<button type="button" class="quick-action-btn" data-jump-ep="${escapeHtml(refEp.id)}" data-jump-trx="${escapeHtml(trxCode)}">Submit Ref / UTR</button>`
+            )
+        }
+    }
+
+    if (!actions.length) {
+        qa.innerHTML = ''
+        qa.classList.add('hidden')
+        return
+    }
+
+    qa.innerHTML = actions.join('')
+    qa.classList.remove('hidden')
+    attachCopyButtons(qa)
+    qa.querySelectorAll('[data-jump-ep]').forEach((btn) => {
+        btn.addEventListener('click', () => jumpToEndpointWithTrx(btn.dataset.jumpEp, btn.dataset.jumpTrx))
+    })
+}
+
 function renderResponse(result) {
     const area = document.getElementById('responseArea')
+    renderResponseStatusMeta(result)
+    renderResponseQuickActions(result)
 
     if (!result.success) {
         area.innerHTML = `
@@ -1595,6 +1899,21 @@ document.getElementById('closeHistoryBtn').onclick = () => {
 document.getElementById('copyCurlBtn').onclick = () => {
     navigator.clipboard.writeText(document.getElementById('curlOutput').textContent)
     toast('Copied!', 'success')
+}
+
+document.getElementById('merchantCodeBadge').onclick = (e) => {
+    const btn = e.currentTarget
+    const code = btn.dataset.code
+    if (!code) return
+    navigator.clipboard.writeText(code).then(() => {
+        btn.textContent = 'Copied'
+        btn.classList.add('copied')
+        toast(`Merchant code copied: ${code}`, 'success')
+        setTimeout(() => {
+            btn.textContent = btn.dataset.code || code
+            btn.classList.remove('copied')
+        }, 1200)
+    })
 }
 
 document.getElementById('addMerchantBtn').onclick = () => {
