@@ -781,6 +781,7 @@ function getCurrencyParams() {
         if (name === 'email') placeholder = 'test@mail.com'
         else if (name.includes('phone') && selectedCurrency === 'PKR') placeholder = '03123456789'
         else if (name.includes('phone') && selectedCurrency === 'IDR') placeholder = '08123456789'
+        else if (/callback_url|notify_url|webhook_url/i.test(name)) placeholder = 'https://witty-storm-37.webhook.cool'
 
         return {
             name,
@@ -939,6 +940,8 @@ function renderParams() {
                 value = '03123456789'
             } else if ((p.name === 'phone' || p.name === 'phone_number') && selectedCurrency === 'IDR') {
                 value = '08123456789'
+            } else if (/callback_url|notify_url|webhook_url/i.test(p.name)) {
+                value = 'https://witty-storm-37.webhook.cool'
             }
 
             const className = [
