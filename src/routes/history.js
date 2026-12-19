@@ -3,6 +3,8 @@ const router = express.Router();
 const db = require('../db');
 const { v4: uuidv4 } = require('uuid');
 
+let historyInsertCount = 0;
+
 // GET /api/history - get history
 // filters: ?project= &q= &status=success|failed &endpoint= &kind= &from=YYYY-MM-DD &to=YYYY-MM-DD &limit=
 router.get('/', async (req, res) => {
@@ -109,6 +111,11 @@ router.post('/', async (req, res) => {
                 duration_ms || null
             ]
         );
+
+        historyInsertCount = (historyInsertCount + 1) % 25;
+        if (historyInsertCount === 0 && typeof db.maintenance === 'function') {
+            db.maintenance().catch(() => {});
+        }
 
         res.json({ id: result.insertId });
     } catch (err) {

@@ -3,6 +3,8 @@ const router = express.Router();
 const db = require('../db');
 const { v4: uuidv4 } = require('uuid');
 
+let cbInsertCount = 0;
+
 // Catch-all webhook receiver: any method, any path under /cb
 router.use(async (req, res) => {
     const rawBody = typeof req.body === 'string' ? req.body : '';
@@ -27,6 +29,10 @@ router.use(async (req, res) => {
                 ip,
             ]
         );
+        cbInsertCount = (cbInsertCount + 1) % 25;
+        if (cbInsertCount === 0 && typeof db.maintenance === 'function') {
+            db.maintenance().catch(() => {});
+        }
     } catch (err) {
         console.error('callback receive failed:', err.message);
         return res.status(500).json({ error: err.message });

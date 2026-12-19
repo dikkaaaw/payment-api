@@ -11,6 +11,7 @@ if (DRIVER === 'sqlite') {
 
     const sqlite = new DatabaseSync(sqlitePath);
     sqlite.exec('PRAGMA journal_mode = WAL;');
+    sqlite.exec('PRAGMA wal_autocheckpoint = 200;');
     sqlite.exec('PRAGMA foreign_keys = ON;');
 
     // Idempotent SQLite schema mirroring src/schema.sql
@@ -262,6 +263,35 @@ if (DRIVER === 'sqlite') {
             const info = stmt.run(...params);
             return [{ insertId: Number(info.lastInsertRowid || 0), affectedRows: Number(info.changes || 0) }];
         },
+        async maintenance() {
+            const maxHistory = parseInt(process.env.MAX_HISTORY_ROWS ?? '500', 10);
+            const maxCallbacks = parseInt(process.env.MAX_CALLBACK_ROWS ?? '200', 10);
+            let prunedHistory = 0;
+            let prunedCallbacks = 0;
+
+            if (Number.isFinite(maxHistory) && maxHistory > 0) {
+                const res = sqlite
+                    .prepare(
+                        'DELETE FROM request_history WHERE id NOT IN (SELECT id FROM request_history ORDER BY id DESC LIMIT ?)'
+                    )
+                    .run(maxHistory);
+                prunedHistory = Number(res.changes || 0);
+            }
+            if (Number.isFinite(maxCallbacks) && maxCallbacks > 0) {
+                const res = sqlite
+                    .prepare(
+                        'DELETE FROM callback_events WHERE id NOT IN (SELECT id FROM callback_events ORDER BY id DESC LIMIT ?)'
+                    )
+                    .run(maxCallbacks);
+                prunedCallbacks = Number(res.changes || 0);
+            }
+
+            try {
+                sqlite.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+            } catch (e) {}
+
+            return { prunedHistory, prunedCallbacks, checkpointed: true };
+        },
     };
 
     module.exports = adapter;
@@ -280,5 +310,28 @@ if (DRIVER === 'sqlite') {
     });
 
     pool.driver = 'mysql';
+    pool.maintenance = async function maintenance() {
+        const maxHistory = parseInt(process.env.MAX_HISTORY_ROWS ?? '500', 10);
+        const maxCallbacks = parseInt(process.env.MAX_CALLBACK_ROWS ?? '200', 10);
+        let prunedHistory = 0;
+        let prunedCallbacks = 0;
+
+        if (Number.isFinite(maxHistory) && maxHistory > 0) {
+            const [res] = await pool.query(
+                'DELETE FROM request_history WHERE id NOT IN (SELECT id FROM (SELECT id FROM request_history ORDER BY id DESC LIMIT ?) t)',
+                [maxHistory]
+            );
+            prunedHistory = Number(res.affectedRows || 0);
+        }
+        if (Number.isFinite(maxCallbacks) && maxCallbacks > 0) {
+            const [res] = await pool.query(
+                'DELETE FROM callback_events WHERE id NOT IN (SELECT id FROM (SELECT id FROM callback_events ORDER BY id DESC LIMIT ?) t)',
+                [maxCallbacks]
+            );
+            prunedCallbacks = Number(res.affectedRows || 0);
+        }
+
+        return { prunedHistory, prunedCallbacks, checkpointed: false };
+    };
     module.exports = pool;
 }

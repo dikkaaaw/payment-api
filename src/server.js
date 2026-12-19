@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const db = require('./db');
 const { mountAuth, createRateLimiter } = require('./lib/security');
 const projectsRouter = require('./routes/projects');
 const configRouter = require('./routes/config');
@@ -88,4 +89,14 @@ app.get('*', (req, res) => {
 
 app.listen(PORT, HOST, () => {
     console.log(`API Client running at http://${HOST}:${PORT}`);
+
+    // Initial DB retention prune + SQLite WAL checkpoint, then repeat every 30 minutes
+    const runMaintenance = () => {
+        if (typeof db.maintenance === 'function') {
+            db.maintenance().catch((err) => console.error('[db/maintenance]', err.message));
+        }
+    };
+    runMaintenance();
+    const maintTimer = setInterval(runMaintenance, 30 * 60 * 1000);
+    maintTimer.unref();
 });
