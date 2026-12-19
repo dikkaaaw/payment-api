@@ -189,11 +189,19 @@
             document.querySelectorAll('#customSection .sub-pane').forEach((p) => {
                 p.classList.toggle('active', p.id === paneId);
             });
+            try {
+                sessionStorage.setItem('apiClient_customSubTab', paneId);
+            } catch (e) {}
         };
 
         tabs.forEach((t) => {
             t.addEventListener('click', () => activate(t.dataset.subPane));
         });
+
+        try {
+            const saved = sessionStorage.getItem('apiClient_customSubTab');
+            if (saved && document.getElementById(saved)) activate(saved);
+        } catch (e) {}
 
         const headersEl = document.getElementById('customHeaders');
         const queryEl = document.getElementById('customQuery');

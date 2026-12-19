@@ -428,7 +428,13 @@ async function loadProjects() {
 
     if (projects.length > 0) {
         const wanted = new URLSearchParams(location.search).get('project')
-        const pick = wanted && projects.some((p) => p.id === wanted) ? wanted : projects[0].id
+        const saved = localStorage.getItem('apiClient_activeProject')
+        const pick =
+            wanted && projects.some((p) => p.id === wanted)
+                ? wanted
+                : saved && projects.some((p) => p.id === saved)
+                  ? saved
+                  : projects[0].id
         sel.value = pick
         await selectProject(pick)
     }
@@ -436,6 +442,7 @@ async function loadProjects() {
 
 async function selectProject(projectId) {
     currentProject = projects.find((p) => p.id === projectId)
+    localStorage.setItem('apiClient_activeProject', projectId)
     currentConfig = await API.get(`/api/config/${projectId}`)
 
     document.getElementById('branchIndicator').textContent = currentProject.defaultBranch
@@ -521,11 +528,20 @@ function renderEndpoints() {
 
     sel.onchange = () => selectEndpoint(sel.value)
 
-    selectEndpoint(currentConfig.endpoints[0].id)
+    const savedEp = localStorage.getItem(`apiClient_activeEndpoint_${currentProject.id}`)
+    const pick =
+        savedEp && currentConfig.endpoints.some((e) => e.id === savedEp)
+            ? savedEp
+            : currentConfig.endpoints[0].id
+    sel.value = pick
+    selectEndpoint(pick)
 }
 
 function selectEndpoint(endpointId) {
     currentEndpoint = currentConfig.endpoints.find((e) => e.id === endpointId)
+    if (currentProject?.id && currentEndpoint?.id) {
+        localStorage.setItem(`apiClient_activeEndpoint_${currentProject.id}`, currentEndpoint.id)
+    }
 
     const methodBadge = document.getElementById('endpointMethod')
     methodBadge.textContent = currentEndpoint.method
@@ -546,21 +562,26 @@ function renderCurrencySelector() {
 
     if (hasCurrencyConfig && currentConfig.currencyConfig) {
         const currencies = Object.keys(currentConfig.currencyConfig)
+        const savedCur = localStorage.getItem(`apiClient_activeCurrency_${currentProject.id}`)
+        const pickCur = savedCur && currencies.includes(savedCur) ? savedCur : currencies[0]
+
         container.innerHTML = `
             <div class="currency-selector">
                 <label>Currency</label>
                 <select id="currencySelect">
                     ${currencies.map((c) => `<option value="${c}">${c}</option>`).join('')}
                 </select>
-                <span id="currencyNotes" class="currency-notes">${currentConfig.currencyConfig[currencies[0]]?.notes || ''}</span>
+                <span id="currencyNotes" class="currency-notes">${currentConfig.currencyConfig[pickCur]?.notes || ''}</span>
             </div>
         `
 
         const sel = document.getElementById('currencySelect')
-        selectedCurrency = currencies[0]
+        sel.value = pickCur
+        selectedCurrency = pickCur
 
         sel.onchange = () => {
             selectedCurrency = sel.value
+            localStorage.setItem(`apiClient_activeCurrency_${currentProject.id}`, selectedCurrency)
             const notes = currentConfig.currencyConfig[selectedCurrency]?.notes || ''
             document.getElementById('currencyNotes').textContent = notes
             renderParams()
