@@ -129,20 +129,12 @@
                             </div>
                         </div>
 
-                        <div class="btn-row">
-                            <button id="readDocsBtn" class="btn btn-secondary btn-sm" type="button">Baca Docs</button>
-                        </div>
                         <div class="preview-box" id="docsPreview" style="display: none"></div>
                         <div class="preview-meta" id="docsPreviewMeta" style="display: none"></div>
                         <div class="warn-box" id="docsDirtyWarn" style="display: none" role="status">
                             Docs berubah sejak terakhir dibaca. Klik <b>Baca Docs</b> lagi sebelum Generate.
                         </div>
                         <div class="error-box" id="docsError" style="display: none" role="alert"></div>
-
-                        <div class="gen-row">
-                            <button id="generateBtn" class="btn btn-primary" type="button">Generate PRD</button>
-                            <button id="cancelBtn" class="btn btn-ghost" type="button" style="display: none; flex: 0 0 auto">Batal</button>
-                        </div>
                         <div class="dirty-badge" id="metaDirtyBadge" style="display: none" role="status">
                             Metadata sudah diedit. Klik Generate atau Regenerate agar tersimpan.
                         </div>
@@ -158,6 +150,14 @@
                         </div>
                         <div id="savedList"><div class="hint">Memuat daftar PRD...</div></div>
                     </section>
+
+                    <div class="integrasi-sticky-footer">
+                        <button id="readDocsBtn" class="btn btn-secondary" type="button">Baca Docs</button>
+                        <div class="gen-row">
+                            <button id="generateBtn" class="btn btn-primary" type="button">Generate PRD</button>
+                            <button id="cancelBtn" class="btn btn-ghost" type="button" style="display: none; flex: 0 0 auto">Batal</button>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="right-panel">

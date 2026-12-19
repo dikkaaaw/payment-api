@@ -306,6 +306,32 @@
         });
     }
 
+    function initSecretToggle() {
+        const btn = document.getElementById('toggleSecretKeyBtn');
+        const input = document.getElementById('merchantSecretKey');
+        if (!btn || !input) return;
+
+        btn.addEventListener('click', () => {
+            const reveal = input.type === 'password';
+            input.type = reveal ? 'text' : 'password';
+            btn.textContent = reveal ? 'Hide' : 'Show';
+            btn.setAttribute('aria-pressed', String(reveal));
+            btn.setAttribute('aria-label', reveal ? 'Hide secret key' : 'Show secret key');
+        });
+    }
+
+    function initCustomMethodColor() {
+        const sel = document.getElementById('customMethod');
+        if (!sel) return;
+        const sync = () => {
+            sel.classList.remove('m-get', 'm-post', 'm-put', 'm-patch', 'm-delete');
+            sel.classList.add('m-' + String(sel.value || 'get').toLowerCase());
+        };
+        sel.addEventListener('change', sync);
+        new MutationObserver(sync).observe(sel, { attributes: true, attributeFilter: ['value'] });
+        sync();
+    }
+
     async function initAuthLogout() {
         const navActions = document.querySelector('.nav-actions');
         if (!navActions || document.getElementById('logoutBtn')) return;
@@ -326,6 +352,8 @@
         initWorkbenchTabs();
         initCustomSubTabs();
         initMerchantPillSync();
+        initSecretToggle();
+        initCustomMethodColor();
         initModalAccessibility();
         initAuthLogout();
     }

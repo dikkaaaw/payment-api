@@ -106,7 +106,6 @@
 
                 <div class="request-bar-meta">
                     <div id="currencyContainer"></div>
-                    <div id="responseFields" class="response-fields"></div>
                 </div>
             </section>
 
@@ -149,7 +148,18 @@
                                 </div>
                                 <div class="mini-field">
                                     <label for="merchantSecretKey">Secret Key</label>
-                                    <input type="text" id="merchantSecretKey" class="mono-input" placeholder="Secret key" />
+                                    <div class="secret-input-wrap">
+                                        <input type="password" id="merchantSecretKey" class="mono-input" autocomplete="off" placeholder="Secret key" />
+                                        <button
+                                            id="toggleSecretKeyBtn"
+                                            class="secret-toggle"
+                                            type="button"
+                                            aria-label="Show secret key"
+                                            aria-pressed="false"
+                                        >
+                                            Show
+                                        </button>
+                                    </div>
                                 </div>
                                 <div class="btn-row merchant-actions">
                                     <button id="saveMerchantBtn" class="btn btn-secondary btn-sm" type="button">Save Credentials</button>
@@ -299,6 +309,7 @@ ctx.headers['Signature'] = ctx.md5(ctx.body + 'secret')</pre>
                             <h2 id="responseHeading">Response</h2>
                             <span class="kbd-hint" title="Send active request"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>
                         </div>
+                        <div id="responseFields" class="response-fields"></div>
                         <div id="responseArea" class="response-area" aria-live="polite">
                             <div class="response-placeholder">
                                 <span class="placeholder-title">Ready to send</span>

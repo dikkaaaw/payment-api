@@ -599,9 +599,24 @@ kbd {
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.03em;
-    color: var(--green);
+    color: var(--accent-text);
     border-right: 1px solid var(--hairline);
     flex-shrink: 0;
+}
+
+/* Dynamic HTTP method color coding */
+.m-get {
+    color: var(--green) !important;
+}
+.m-post {
+    color: var(--accent-text) !important;
+}
+.m-put,
+.m-patch {
+    color: var(--amber) !important;
+}
+.m-delete {
+    color: var(--red) !important;
 }
 
 .endpoint-select {
@@ -695,7 +710,7 @@ kbd {
     gap: 10px 18px;
 }
 
-.request-bar-meta:has(#currencyContainer:empty):has(#responseFields:empty) {
+.request-bar-meta:has(#currencyContainer:empty) {
     display: none;
 }
 
@@ -728,10 +743,15 @@ kbd {
 }
 
 .response-fields {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: space-between;
+    gap: 8px 12px;
     flex-wrap: wrap;
+    margin-bottom: 12px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    background: var(--bg-canvas);
 }
 
 .response-fields:empty {
@@ -1112,6 +1132,64 @@ textarea {
 .mini-field input {
     height: 34px;
     font-size: 0.8125rem;
+}
+
+/* Desktop independent pane scroll (real IDE / API client ergonomics) */
+@media (min-width: 1080px) {
+    body {
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    .workbench-shell {
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .main-content {
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .left-panel,
+    .right-panel {
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+}
+
+/* Secret Key masking row */
+.secret-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.secret-input-wrap input {
+    flex: 1;
+    min-width: 0;
+}
+
+.secret-toggle {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 34px;
+    padding: 0 9px;
+    border-radius: var(--radius);
+    border: 1px solid transparent;
+    background: var(--bg-elevated);
+    color: var(--text-sub);
+    font-family: var(--font);
+    font-size: 0.74rem;
+    font-weight: 500;
+    flex-shrink: 0;
+    transition: background 0.12s, color 0.12s;
+}
+
+.secret-toggle:hover {
+    background: var(--bg-hover);
+    color: var(--text-main);
 }
 
 .merchant-actions {
@@ -1522,6 +1600,12 @@ input.invalid {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    border-radius: var(--radius-lg);
+    transition: box-shadow 0.2s;
+}
+
+.response-area.just-arrived .resp-tabs {
+    border-color: var(--accent-text);
 }
 
 .response-placeholder {
@@ -1883,11 +1967,19 @@ input.invalid {
 }
 
 .history-item {
-    display: flex;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    border: none;
+    background: transparent;
+    text-align: left;
+    font-family: var(--font);
+    color: var(--text-main);
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) 48px 64px 66px;
     align-items: center;
-    justify-content: space-between;
     gap: 10px;
-    padding: 9px 10px;
+    padding: 8px 10px;
     border-radius: var(--radius);
     transition: background 0.12s;
     cursor: pointer;
@@ -1898,13 +1990,58 @@ input.invalid {
     background: var(--bg-hover);
 }
 
-.history-item .method-badge {
-    min-width: 48px;
-    padding: 2px 6px;
-    border-right: none;
-    border-radius: var(--radius-sm);
-    background: var(--bg-elevated);
+.history-method {
+    font-family: var(--mono);
     font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--accent-text);
+}
+
+.history-ep {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    min-width: 0;
+}
+
+.history-ep-name {
+    font-weight: 500;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.history-ep-proj {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    flex-shrink: 0;
+}
+
+.history-status {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-align: center;
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.history-status.success {
+    background: var(--green-soft);
+    color: var(--green);
+}
+
+.history-status.error {
+    background: var(--red-soft);
+    color: var(--red);
+}
+
+.history-item .duration-badge {
+    text-align: right;
 }
 
 .history-time {
@@ -1913,6 +2050,7 @@ input.invalid {
     color: var(--text-dim);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    text-align: right;
 }
 
 /* Callback inbox */
@@ -2461,6 +2599,25 @@ input[type='file']::file-selector-button {
     line-height: 1.45;
 }
 
+/* Sticky bottom action bar in Integrasi PRD left panel */
+.integrasi-sticky-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 12;
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    background: var(--bg-surface);
+    border-top: 1px solid var(--hairline);
+}
+
+.integrasi-sticky-footer .gen-row {
+    flex: 1;
+    margin-top: 0;
+}
+
 .gen-row {
     display: flex;
     align-items: center;
@@ -2470,7 +2627,7 @@ input[type='file']::file-selector-button {
 
 .gen-row .btn-primary {
     flex: 1;
-    height: 40px;
+    height: 38px;
 }
 
 .gen-lock {
@@ -3026,6 +3183,7 @@ span.flatpickr-weekday {
     .workbench-tab,
     .copy-btn,
     .faker-btn,
+    .secret-toggle,
     input[type='text'],
     input[type='password'],
     input[type='search'],
@@ -3125,6 +3283,21 @@ span.flatpickr-weekday {
         margin-left: -14px;
         margin-right: -14px;
         padding: 0 14px;
+    }
+
+    .history-item {
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+        gap: 6px 8px;
+        min-height: 44px;
+    }
+
+    .history-item .duration-badge,
+    .history-time {
+        display: none;
+    }
+
+    .integrasi-sticky-footer {
+        padding: 12px 14px;
     }
 
     .kbd-hint {

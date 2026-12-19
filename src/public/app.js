@@ -65,7 +65,7 @@ function setupModeSwitch() {
             serverControls.style.opacity = '0.4'
             serverControls.style.pointerEvents = 'none'
             if (hint) {
-                hint.innerHTML = `Target: <b>${escapeHtml(remoteUrl || 'remote server (enter URL first)')}</b>. Verify host before sending.`
+                hint.innerHTML = remoteUrl ? '' : 'Enter remote base URL'
             }
             topBar?.classList.add('mode-remote')
         } else {
@@ -76,7 +76,7 @@ function setupModeSwitch() {
             remoteInput.classList.add('hidden')
             serverControls.style.opacity = ''
             serverControls.style.pointerEvents = ''
-            if (hint) hint.innerHTML = 'Target: <b>local server</b> (Start/Stop on the right).'
+            if (hint) hint.innerHTML = ''
             topBar?.classList.remove('mode-remote')
         }
     }
@@ -167,16 +167,28 @@ async function renderHistory() {
     }
 
     area.innerHTML = history
-        .map(
-            (h) => `
+        .map((h) => {
+            const method = String(h.request_method || 'POST').toUpperCase()
+            const mCls = 'm-' + method.toLowerCase()
+            const statusText = h.response_status ? String(h.response_status) : h.success ? 'OK' : 'ERR'
+            const durText = h.duration_ms ? formatDuration(h.duration_ms) : '-'
+            const timeText = new Date(h.created_at).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+            })
+            return `
         <button type="button" class="history-item" data-id="${escapeHtml(h.uuid)}" onclick="showHistoryDetail('${escapeHtml(h.uuid)}')">
-            <span>${escapeHtml(h.endpoint_name)} (${escapeHtml(h.project_id)})</span>
-            <span class="history-time">${new Date(h.created_at).toLocaleTimeString()}</span>
-            ${h.duration_ms ? `<span class="duration-badge">${formatDuration(h.duration_ms)}</span>` : ''}
-            <span class="status ${h.success ? 'success' : 'error'}">${h.success ? 'OK' : 'ERR'}</span>
-        </button>
-    `
-        )
+            <span class="history-method ${mCls}">${escapeHtml(method)}</span>
+            <span class="history-ep">
+                <span class="history-ep-name">${escapeHtml(h.endpoint_name)}</span>
+                <span class="history-ep-proj">${escapeHtml(h.project_id)}</span>
+            </span>
+            <span class="history-status ${h.success ? 'success' : 'error'}">${escapeHtml(statusText)}</span>
+            <span class="duration-badge">${escapeHtml(durText)}</span>
+            <span class="history-time">${escapeHtml(timeText)}</span>
+        </button>`
+        })
         .join('')
 }
 
@@ -814,14 +826,7 @@ function renderParams() {
         }
     })
 
-    // hint cuma muncul kalau memang ada tombol auto di form ini
-    if (form.querySelector('.faker-btn') && !form.querySelector('.auto-hint')) {
-        form.insertAdjacentHTML(
-            'afterbegin',
-            '<div class="auto-hint"><span class="mini-pill">auto</span> Tap auto on supported fields to generate a valid sample value.</div>'
-        )
-    }
-
+    // auto button tooltip handles sample value hint without adding an extra banner row
     renderExpectedFields()
     initDateTimePickers(form)
 }
