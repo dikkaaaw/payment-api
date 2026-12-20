@@ -294,7 +294,7 @@ function loginPageHtml(errorMsg = '', { nextPath = '/', locked = false } = {}) {
     <link rel="stylesheet" href="/theme.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <style>
         .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
         .login-box { width: min(380px, 100%); background: var(--bg-surface); border: 1px solid var(--hairline); border-radius: var(--radius-lg); padding: 26px; box-shadow: var(--shadow-overlay); }

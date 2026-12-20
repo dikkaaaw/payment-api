@@ -16,7 +16,7 @@
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
-            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
             rel="stylesheet"
         />
     </head>
@@ -31,61 +31,65 @@
                         <span class="version">v1.0</span>
                     </a>
 
+                    <span class="crumb-sep" aria-hidden="true">/</span>
+
+                    <div class="header-workspace-controls">
+                        <label class="sr-only" for="projectSelect">Project</label>
+                        <select id="projectSelect" class="header-project-select" aria-label="Active project"></select>
+
+                        <div class="branch-group">
+                            <button id="switchBranchBtn" class="branch-pill-btn" type="button" title="Switch git branch">
+                                <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="4.5" cy="3.5" r="1.5" />
+                                    <circle cx="4.5" cy="12.5" r="1.5" />
+                                    <circle cx="11.5" cy="6" r="1.5" />
+                                    <path d="M4.5 5v6M11.5 7.5c0 2-1.5 3-7 3" />
+                                </svg>
+                                <span id="branchIndicator" class="branch-indicator">-</span>
+                            </button>
+                        </div>
+                    </div>
+
                     <nav class="app-nav" aria-label="Workspace navigation">
                         <a href="/" class="app-nav-link active" aria-current="page">API Client</a>
                         <a href="/integrasi" class="app-nav-link">Integrasi PRD</a>
                     </nav>
                 </div>
 
-                <div class="nav-actions">
-                    <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Switch color theme">
-                        Light
-                    </button>
+                <div class="header-right top-bar" role="region" aria-label="Target and server controls">
+                    <div class="selector-group target-group">
+                        <div class="mode-switch" role="group" aria-label="Request target mode">
+                            <button id="modeLocalBtn" class="mode-btn active" type="button" aria-pressed="true">Local</button>
+                            <button id="modeRemoteBtn" class="mode-btn" type="button" aria-pressed="false">Remote</button>
+                        </div>
+                        <input
+                            type="text"
+                            id="remoteUrlInput"
+                            class="remote-url-input hidden"
+                            list="remoteUrlHistory"
+                            aria-label="Remote base URL"
+                            placeholder="https://sandbox.example.com"
+                        />
+                        <datalist id="remoteUrlHistory"></datalist>
+                        <span id="modeHint" class="mode-hint"></span>
+                    </div>
+
+                    <div class="selector-group server-controls">
+                        <span id="serverStatus" class="status-badge status-unknown">Checking...</span>
+                        <button id="startServerBtn" class="btn btn-ghost btn-sm btn-start" type="button">Start</button>
+                        <button id="stopServerBtn" class="btn btn-ghost btn-sm btn-stop" type="button">Stop</button>
+                    </div>
+
+                    <div class="nav-actions">
+                        <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Switch color theme">
+                            Light
+                        </button>
+                    </div>
                 </div>
             </div>
         </header>
 
         <main id="mainContent" class="container workbench-shell">
-            <div class="top-bar" role="region" aria-label="Project and target server controls">
-                <div class="selector-group">
-                    <label for="projectSelect">Project</label>
-                    <select id="projectSelect"></select>
-                </div>
-
-                <div class="selector-group branch-group">
-                    <span class="toolbar-divider" aria-hidden="true"></span>
-                    <span class="toolbar-label">Branch</span>
-                    <span id="branchIndicator" class="branch-indicator">-</span>
-                    <button id="switchBranchBtn" class="btn btn-ghost btn-sm" type="button">Switch</button>
-                </div>
-
-                <span class="toolbar-divider" aria-hidden="true"></span>
-
-                <div class="selector-group target-group">
-                    <span class="toolbar-label">Target</span>
-                    <div class="mode-switch" role="group" aria-label="Request target mode">
-                        <button id="modeLocalBtn" class="mode-btn active" type="button" aria-pressed="true">Local</button>
-                        <button id="modeRemoteBtn" class="mode-btn" type="button" aria-pressed="false">Remote</button>
-                    </div>
-                    <input
-                        type="text"
-                        id="remoteUrlInput"
-                        class="remote-url-input hidden"
-                        list="remoteUrlHistory"
-                        aria-label="Remote base URL"
-                        placeholder="https://sandbox.example.com"
-                    />
-                    <datalist id="remoteUrlHistory"></datalist>
-                    <span id="modeHint" class="mode-hint"></span>
-                </div>
-
-                <div class="selector-group server-controls">
-                    <span class="toolbar-label">Server</span>
-                    <span id="serverStatus" class="status-badge status-unknown">Checking...</span>
-                    <button id="startServerBtn" class="btn btn-ghost btn-sm btn-start" type="button">Start</button>
-                    <button id="stopServerBtn" class="btn btn-ghost btn-sm btn-stop" type="button">Stop</button>
-                </div>
-            </div>
 
             <section class="request-bar-section" id="endpointSection" aria-label="Active endpoint and send request">
                 <div class="request-bar-row">
@@ -99,9 +103,17 @@
                     </div>
 
                     <div class="request-bar-actions">
-                        <a id="docsLink" href="#" target="_blank" rel="noopener" class="docs-link">API Docs</a>
+                        <a id="docsLink" href="#" target="_blank" rel="noopener" class="docs-link">
+                            <span>API Docs</span>
+                            <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M6 3.5H3.5v9h9V10M9.5 3.5h3v3M7 9l5.5-5.5" />
+                            </svg>
+                        </a>
                         <button id="sendRequestBtn" class="btn btn-primary" type="button" title="Send request (Ctrl+Enter)">
-                            Send Request
+                            <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M14 2L7 9M14 2l-4 12-3-5-5-3 12-4z" />
+                            </svg>
+                            <span>Send Request</span>
                         </button>
                     </div>
                 </div>
@@ -188,9 +200,17 @@
                             <h2 id="paramsHeading">Parameters</h2>
                             <div class="section-head-actions">
                                 <button id="generateTrxBtn" class="btn btn-ghost btn-sm" type="button" title="Regenerate transaction code">
-                                    Regenerate Trx
+                                    <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M13 8a5 5 0 1 1-1.3-3.4M13 2.5v2.7h-2.7" />
+                                    </svg>
+                                    <span>Regenerate Trx</span>
                                 </button>
-                                <button id="exportCurlBtn" class="btn btn-ghost btn-sm" type="button">Export cURL</button>
+                                <button id="exportCurlBtn" class="btn btn-ghost btn-sm" type="button">
+                                    <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M3 4.5l3.5 3.5L3 11.5M8.5 11.5H13" />
+                                    </svg>
+                                    <span>Export cURL</span>
+                                </button>
                             </div>
                         </div>
                         <div id="paramsForm" class="params-grid"></div>

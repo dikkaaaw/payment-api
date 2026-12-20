@@ -18,8 +18,8 @@
 .ui-actions button{appearance:none;-webkit-appearance:none;min-height:36px;padding:0 14px;border-radius:6px;border:1px solid transparent;font-family:inherit;font-size:.8125rem;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .12s,border-color .12s,color .12s}
 .ui-btn-ghost{background:transparent;color:var(--text-sub,#b4bac6)}
 .ui-btn-ghost:hover{background:var(--bg-hover,#252932);color:var(--text-main,#eceef2)}
-.ui-btn-primary{background:var(--accent,#2c62d6);color:var(--on-accent,#ffffff);font-weight:600}
-.ui-btn-primary:hover{background:var(--accent-hover,#2454be)}
+.ui-btn-primary{background:var(--accent,#c4451f);color:var(--on-accent,#ffffff);font-weight:600}
+.ui-btn-primary:hover{background:var(--accent-hover,#ab3917)}
 .ui-btn-danger{background:var(--red-soft,#2b1719);color:var(--red,#f27878);border-color:var(--red-border,#f27878);font-weight:600}
 .ui-btn-danger:hover{background:var(--red,#f27878);color:#111214}
 `;
@@ -106,13 +106,21 @@
     }
 
     /* ---------------------- Pure-UI Shell Enhancements ---------------------- */
+    const ICONS = {
+        sun: '<svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1"/></svg>',
+        moon: '<svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.3 9.7A5.5 5.5 0 0 1 6.3 2.7a5.5 5.5 0 1 0 7 7z"/></svg>',
+        eye: '<svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8s2.4-4 6.5-4 6.5 4 6.5 4-2.4 4-6.5 4-6.5-4-6.5-4z"/><circle cx="8" cy="8" r="1.75"/></svg>',
+        eyeOff: '<svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l12 12M6.7 6.7a1.8 1.8 0 0 0 2.6 2.6M4.2 4.6C2.6 5.7 1.5 8 1.5 8s2.4 4 6.5 4c1.3 0 2.5-.4 3.5-1M6.4 4.2A6.9 6.9 0 0 1 8 4c4.1 0 6.5 4 6.5 4a11 11 0 0 1-1.9 2.4"/></svg>',
+        logout: '<svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M10.5 11l3-3-3-3M13.5 8H6"/></svg>',
+    };
+
     function initThemeToggle() {
         const btn = document.getElementById('themeToggleBtn');
         if (!btn) return;
 
         const render = () => {
             const isLight = document.documentElement.dataset.theme === 'light';
-            btn.textContent = isLight ? 'Dark' : 'Light';
+            btn.innerHTML = isLight ? `${ICONS.moon}<span>Dark</span>` : `${ICONS.sun}<span>Light</span>`;
             btn.title = isLight ? 'Switch to dark theme' : 'Switch to light theme';
             btn.setAttribute('aria-label', btn.title);
             btn.setAttribute('aria-pressed', String(isLight));
@@ -319,13 +327,18 @@
         const input = document.getElementById('merchantSecretKey');
         if (!btn || !input) return;
 
+        const render = () => {
+            const revealed = input.type === 'text';
+            btn.innerHTML = revealed ? `${ICONS.eyeOff}<span>Hide</span>` : `${ICONS.eye}<span>Show</span>`;
+            btn.setAttribute('aria-pressed', String(revealed));
+            btn.setAttribute('aria-label', revealed ? 'Hide secret key' : 'Show secret key');
+        };
+
         btn.addEventListener('click', () => {
-            const reveal = input.type === 'password';
-            input.type = reveal ? 'text' : 'password';
-            btn.textContent = reveal ? 'Hide' : 'Show';
-            btn.setAttribute('aria-pressed', String(reveal));
-            btn.setAttribute('aria-label', reveal ? 'Hide secret key' : 'Show secret key');
+            input.type = input.type === 'password' ? 'text' : 'password';
+            render();
         });
+        render();
     }
 
     function initCustomMethodColor() {
@@ -350,7 +363,7 @@
             form.method = 'POST';
             form.action = '/auth/logout';
             form.style.display = 'inline';
-            form.innerHTML = '<button id="logoutBtn" type="submit" class="theme-toggle">Sign out</button>';
+            form.innerHTML = `<button id="logoutBtn" type="submit" class="theme-toggle">${ICONS.logout}<span>Sign out</span></button>`;
             navActions.appendChild(form);
         } catch (e) {}
     }

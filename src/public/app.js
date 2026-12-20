@@ -1273,7 +1273,8 @@ async function sendRequest() {
     }
 
     const btn = document.getElementById('sendRequestBtn')
-    btn.textContent = 'Sending...'
+    const btnLabel = btn.querySelector('span') || btn
+    btnLabel.textContent = 'Sending...'
     btn.disabled = true
 
     try {
@@ -1301,7 +1302,7 @@ async function sendRequest() {
     } catch (err) {
         renderResponse({ success: false, error: err.message })
     } finally {
-        btn.textContent = 'Send Request'
+        btnLabel.textContent = 'Send Request'
         btn.disabled = false
     }
 }
